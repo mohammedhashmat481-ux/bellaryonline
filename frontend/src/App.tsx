@@ -6,7 +6,7 @@ import { Footer } from './components/layout/Footer';
 import { QuickViewModal } from './components/product/QuickViewModal';
 import { Button } from './components/ui/DesignPrimitives';
 
-const HomePage = lazy(() => import('./pages/HomePage').then((m) => ({ default: m.HomePage })));
+import { HomePage } from './pages/HomePage';
 const ProductListingPage = lazy(() =>
   import('./pages/ProductListingPage').then((m) => ({ default: m.ProductListingPage }))
 );

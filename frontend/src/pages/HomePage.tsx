@@ -10,7 +10,6 @@ import {
   Star,
   Truck,
 } from 'lucide-react';
-import { motion } from 'framer-motion';
 import { useStore } from '../context/StoreContext';
 import { PREVIEW_CATEGORIES, PREVIEW_OFFERS, PREVIEW_PRODUCTS } from '../data/mockCatalog';
 import { Badge, Button, SafeImage } from '../components/ui/DesignPrimitives';
@@ -93,12 +92,7 @@ export const HomePage: React.FC = () => {
 
       {/* 2. Hero Banner */}
       <section className="max-w-[1320px] mx-auto px-4 sm:px-6">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35 }}
-          className="rounded-[12px] bg-[#14213D] text-white overflow-hidden shadow-[var(--shadow-elevated)] grid grid-cols-1 lg:grid-cols-12"
-        >
+        <div className="rounded-[12px] bg-[#14213D] text-white overflow-hidden shadow-[var(--shadow-elevated)] grid grid-cols-1 lg:grid-cols-12">
           <div className="lg:col-span-7 p-6 sm:p-10 lg:p-14 flex flex-col justify-center space-y-5">
             <Badge tone="amber" className="w-fit">
               <Sparkles size={13} />
@@ -144,7 +138,7 @@ export const HomePage: React.FC = () => {
               </span>
             </div>
           </div>
-        </motion.div>
+        </div>
       </section>
 
       {/* 3. Trust Strip */}
