@@ -1,0 +1,17 @@
+{
+  "name": "Bellary Online",
+  "short_name": "BellaryOnline",
+  "description": "Trusted multi-category ecommerce store & service booking for Bellary and across India.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF8F5",
+  "theme_color": "#14213D",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

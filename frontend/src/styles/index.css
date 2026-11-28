@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #14213D;
+  --color-navy-light: #1E3158;
+  --color-action: #2456E6;
+  --color-action-hover: #1D46C2;
+  --color-amber: #F59E0B;
+  --color-amber-hover: #D98806;
+  --color-bg: #FAF8F5;
+  --color-surface: #FFFFFF;
+  --color-ink: #1F2430;
+  --color-muted: #5B6372;
+  --color-border: #E5E1D8;
+  --color-success: #137A46;
+  --color-offer: #C62828;
+
+  --font-heading: "Plus Jakarta Sans", "Noto Sans", "Noto Sans Kannada", system-ui, sans-serif;
+  --font-body: "Inter", "Noto Sans", "Noto Sans Kannada", system-ui, sans-serif;
+
+  --radius-card: 12px;
+  --radius-btn: 10px;
+
+  --shadow-soft: 0 2px 10px -2px rgba(20, 33, 61, 0.06), 0 1px 3px rgba(20, 33, 61, 0.04);
+  --shadow-elevated: 0 12px 32px -6px rgba(20, 33, 61, 0.12), 0 4px 10px -2px rgba(20, 33, 61, 0.05);
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body);
+    font-size: 16px;
+    scroll-behavior: smooth;
+    background-color: var(--color-bg);
+    color: var(--color-ink);
+  }
+
+  h1, h2, h3, h4, .font-heading {
+    font-family: var(--font-heading);
+    letter-spacing: -0.015em;
+  }
+
+  /* Accessible visible focus ring (WCAG 2.2 AA) */
+  :focus-visible {
+    outline: 3px solid #2456E6;
+    outline-offset: 2px;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Respect reduced motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Hide scrollbars cleanly for horizontal category rails on mobile */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
