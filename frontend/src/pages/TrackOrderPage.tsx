@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { CheckCircle2, ExternalLink, Package, RotateCcw, Search, Truck } from 'lucide-react';
+import { apiGet, ApiError } from '../lib/api';
 import { useStore } from '../context/StoreContext';
-import { OrderTimelineStage } from '../types/store';
+import { CustomerOrder, OrderTimelineStage } from '../types/store';
 import { Badge, Button, formatInr } from '../components/ui/DesignPrimitives';
 
 const STAGES: OrderTimelineStage[] = [
@@ -16,31 +17,82 @@ const STAGES: OrderTimelineStage[] = [
 
 export const TrackOrderPage: React.FC<{ initialOrderNumber?: string }> = ({ initialOrderNumber }) => {
   const { orders, navigate } = useStore();
-  const [orderInput, setOrderInput] = useState(initialOrderNumber ?? orders[0]?.orderNumber ?? 'BO-2026-481920');
-  const [phoneInput, setPhoneInput] = useState(orders[0]?.phone ?? '9876543210');
+  const [orderInput, setOrderInput] = useState(initialOrderNumber ?? orders[0]?.orderNumber ?? '');
+  const [phoneInput, setPhoneInput] = useState(orders[0]?.phone ?? '');
   const [lookupError, setLookupError] = useState<string | null>(null);
-  const [verifiedOrderNo, setVerifiedOrderNo] = useState<string | null>(
-    initialOrderNumber ?? orders[0]?.orderNumber ?? null
+  const [loading, setLoading] = useState(false);
+  const [matchedOrder, setMatchedOrder] = useState<CustomerOrder | null>(
+    () => orders.find((o) => o.orderNumber === initialOrderNumber) ?? orders[0] ?? null
   );
 
-  const matchedOrder = orders.find((o) => o.orderNumber === verifiedOrderNo);
-
-  const handleVerify = (e: React.FormEvent) => {
+  const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault();
     setLookupError(null);
-    const found = orders.find(
-      (o) =>
-        o.orderNumber.toLowerCase() === orderInput.trim().toLowerCase() &&
-        o.phone === phoneInput.trim()
-    );
-    if (!found) {
-      setVerifiedOrderNo(null);
-      setLookupError(
-        'No matching order found for this Order Number and Mobile Number. Check your confirmation SMS/email.'
-      );
+    const ord = orderInput.trim();
+    const ph = phoneInput.trim();
+    if (!ord || !/^\d{10}$/.test(ph)) {
+      setLookupError('Please enter your Order Number and 10-digit Mobile Number.');
       return;
     }
-    setVerifiedOrderNo(found.orderNumber);
+
+    setLoading(true);
+    try {
+      const res = await apiGet<{
+        order: {
+          orderNumber: string;
+          createdAt: string;
+          customerName: string;
+          addressSummary: string;
+          currentStageIndex: number;
+          paymentMethod: string;
+          subtotal: number;
+          discountTotal: number;
+          deliveryFee: number;
+          grandTotal: number;
+          trackingNumber?: string;
+          courierName?: string;
+          courierUrl?: string;
+          items: { productId: string; variantId?: string | null; title: string; unitPrice: number; quantity: number }[];
+        };
+      }>(`/orders/track?orderNumber=${encodeURIComponent(ord)}&phone=${encodeURIComponent(ph)}`);
+
+      setMatchedOrder({
+        orderNumber: res.order.orderNumber,
+        createdAt: res.order.createdAt,
+        customerName: res.order.customerName,
+        phone: ph,
+        addressSummary: res.order.addressSummary,
+        paymentMethod: res.order.paymentMethod,
+        subtotal: res.order.subtotal,
+        discount: res.order.discountTotal,
+        deliveryFee: res.order.deliveryFee,
+        total: res.order.grandTotal,
+        items: res.order.items,
+        currentStageIndex: res.order.currentStageIndex,
+        trackingNumber: res.order.trackingNumber,
+        courierName: res.order.courierName,
+        courierUrl: res.order.courierUrl,
+      });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 0) {
+        // Offline fallback against device history
+        const local = orders.find(
+          (o) => o.orderNumber.toLowerCase() === ord.toLowerCase() && o.phone === ph
+        );
+        if (local) {
+          setMatchedOrder(local);
+          return;
+        }
+      }
+      setMatchedOrder(null);
+      setLookupError(
+        err instanceof ApiError
+          ? err.message
+          : 'No matching order found for this Order Number and Mobile Number.'
+      );
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -51,7 +103,7 @@ export const TrackOrderPage: React.FC<{ initialOrderNumber?: string }> = ({ init
           <h1 className="font-heading font-extrabold text-2xl text-[#14213D]">Track My Order</h1>
         </div>
         <p className="text-sm text-[#5B6372]">
-          Guests verify orders securely using your Order Number and 10-digit Mobile Number.
+          Verify your order securely using your Order Number and 10-digit Mobile Number.
         </p>
 
         <form onSubmit={handleVerify} className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -59,7 +111,7 @@ export const TrackOrderPage: React.FC<{ initialOrderNumber?: string }> = ({ init
             type="text"
             value={orderInput}
             onChange={(e) => setOrderInput(e.target.value)}
-            placeholder="Order Number (e.g. BO-2026-481920)"
+            placeholder="Order Number (e.g. BO-2026-123456)"
             className="h-12 px-3.5 rounded-[10px] border border-[#E5E1D8] bg-[#FAF8F5] text-sm font-semibold focus:bg-white focus:border-[#2456E6] focus:outline-none"
           />
           <input
@@ -70,7 +122,7 @@ export const TrackOrderPage: React.FC<{ initialOrderNumber?: string }> = ({ init
             placeholder="10-Digit Mobile Number"
             className="h-12 px-3.5 rounded-[10px] border border-[#E5E1D8] bg-[#FAF8F5] text-sm font-semibold tabular-nums focus:bg-white focus:border-[#2456E6] focus:outline-none"
           />
-          <Button type="submit" variant="primary">
+          <Button type="submit" variant="primary" isLoading={loading}>
             <Search size={17} />
             Track Order
           </Button>
@@ -96,10 +148,9 @@ export const TrackOrderPage: React.FC<{ initialOrderNumber?: string }> = ({ init
                 {formatInr(matchedOrder.total)}
               </div>
             </div>
-            <Badge tone="success">{STAGES[matchedOrder.currentStageIndex]}</Badge>
+            <Badge tone="success">{STAGES[matchedOrder.currentStageIndex] ?? 'Placed'}</Badge>
           </div>
 
-          {/* 7-Stage Visual Timeline */}
           <div className="space-y-3">
             <h2 className="font-heading font-bold text-sm text-[#14213D]">Order Progress</h2>
             <div className="grid grid-cols-1 sm:grid-cols-7 gap-2">
@@ -126,12 +177,23 @@ export const TrackOrderPage: React.FC<{ initialOrderNumber?: string }> = ({ init
             <div className="p-4 rounded-[10px] bg-[#FAF8F5] border border-[#E5E1D8] flex flex-wrap items-center justify-between gap-3 text-sm">
               <div>
                 <span className="text-[#5B6372]">Courier:</span>{' '}
-                <strong className="text-[#14213D]">{matchedOrder.courierName}</strong> • Tracking ID:{' '}
+                <strong className="text-[#14213D]">{matchedOrder.courierName || 'Courier'}</strong> • Tracking ID:{' '}
                 <code className="font-mono font-bold">{matchedOrder.trackingNumber}</code>
               </div>
-              <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#2456E6]">
-                Courier Link Ready <ExternalLink size={13} />
-              </span>
+              {matchedOrder.courierUrl ? (
+                <a
+                  href={matchedOrder.courierUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#2456E6] hover:underline"
+                >
+                  Open Courier Tracking <ExternalLink size={13} />
+                </a>
+              ) : (
+                <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#5B6372]">
+                  Tracking Active
+                </span>
+              )}
             </div>
           )}
 

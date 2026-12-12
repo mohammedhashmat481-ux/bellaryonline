@@ -1,6 +1,7 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { WifiOff } from 'lucide-react';
 import { StoreProvider, useStore } from './context/StoreContext';
+import { CatalogProvider, useCatalog } from './context/CatalogContext';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { QuickViewModal } from './components/product/QuickViewModal';
@@ -46,6 +47,7 @@ const PageSkeleton: React.FC = () => (
 
 const AppShell: React.FC = () => {
   const { route, navigate, toastMessage } = useStore();
+  const { isPreviewData } = useCatalog();
   const [isOnline, setIsOnline] = useState(
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
@@ -70,6 +72,11 @@ const AppShell: React.FC = () => {
         >
           <WifiOff size={16} />
           <span>You are offline. Some live features require an internet connection.</span>
+        </div>
+      )}
+      {(import.meta.env.DEV || isPreviewData) && isPreviewData && (
+        <div className="bg-[#F59E0B]/20 border-b border-[#F59E0B]/40 text-[#14213D] text-xs py-1.5 px-4 text-center font-semibold">
+          Preview data — backend not connected
         </div>
       )}
 
@@ -136,7 +143,9 @@ const AppShell: React.FC = () => {
 export function App() {
   return (
     <StoreProvider>
-      <AppShell />
+      <CatalogProvider>
+        <AppShell />
+      </CatalogProvider>
     </StoreProvider>
   );
 }

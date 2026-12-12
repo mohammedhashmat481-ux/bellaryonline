@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -9,8 +9,11 @@ import {
   Smartphone,
   Truck,
 } from 'lucide-react';
+import { apiPost, ApiError } from '../lib/api';
+import { computeDeliveryFee } from '../lib/delivery';
 import { useStore } from '../context/StoreContext';
-import { CustomerOrder } from '../types/store';
+import { useCatalog } from '../context/CatalogContext';
+import { CustomerOrder, DeliveryZoneQuote } from '../types/store';
 import { Badge, Button, formatInr } from '../components/ui/DesignPrimitives';
 
 type CheckoutStep = 'address' | 'payment' | 'confirmed';
@@ -20,12 +23,22 @@ export const CheckoutPage: React.FC = () => {
   const {
     cart,
     cartSubtotal,
+    appliedCoupon,
     couponDiscount,
     pinCheck,
     setPinCode,
     placeOrder,
     navigate,
   } = useStore();
+  const { settings } = useCatalog();
+
+  const idempotencyKey = useMemo(
+    () =>
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `ord-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+    []
+  );
 
   const [step, setStep] = useState<CheckoutStep>('address');
   const [fullName, setFullName] = useState('');
@@ -37,72 +50,134 @@ export const CheckoutPage: React.FC = () => {
   const [pinCode, setPinInput] = useState(pinCheck?.pinCode ?? '583101');
   const [formError, setFormError] = useState<string | null>(null);
 
+  const [quote, setQuote] = useState<DeliveryZoneQuote | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('UPI');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [paymentAlert, setPaymentAlert] = useState<{ type: 'error' | 'pending'; msg: string } | null>(null);
   const [confirmedOrder, setConfirmedOrder] = useState<CustomerOrder | null>(null);
 
-  const deliveryFee =
-    cartSubtotal === 0 || (pinCheck && cartSubtotal >= pinCheck.freeAbove)
-      ? 0
-      : pinCheck?.deliveryFee ?? 49;
+  const fallbackDelivery = computeDeliveryFee(cart, pinCheck, settings);
+  const deliveryFee = quote ? quote.deliveryFee : fallbackDelivery.deliveryFee;
+  const codAvailable = quote ? quote.codAvailable : fallbackDelivery.codAvailable;
   const grandTotal = Math.max(0, cartSubtotal - couponDiscount + deliveryFee);
 
-  const handleAddressContinue = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (!codAvailable && paymentMethod === 'COD') {
+      setPaymentMethod('UPI');
+    }
+  }, [codAvailable, paymentMethod]);
+
+  const fetchServerQuote = async (cleanPin: string) => {
+    if (!/^\d{6}$/.test(cleanPin) || cart.length === 0) return;
+    try {
+      const q = await apiPost<DeliveryZoneQuote>('/delivery/quote', {
+        pinCode: cleanPin,
+        items: cart.map((i) => ({
+          productId: i.product.id,
+          variantId: i.variant?.id,
+          quantity: i.quantity,
+        })),
+      });
+      setQuote(q);
+    } catch {
+      setQuote(null);
+    }
+  };
+
+  const handleAddressContinue = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
     if (fullName.trim().length < 2) return setFormError('Please enter your full name.');
     if (!/^\d{10}$/.test(phone.trim())) return setFormError('Please enter a valid 10-digit mobile number.');
     if (addressLine1.trim().length < 5) return setFormError('Please enter your house/street address.');
     if (!/^\d{6}$/.test(pinCode.trim())) return setFormError('Please enter a valid 6-digit PIN code.');
-    setPinCode(pinCode.trim());
+    await setPinCode(pinCode.trim());
+    await fetchServerQuote(pinCode.trim());
     setStep('payment');
   };
 
-  const finalizeOrder = (outcome: 'SUCCESS' | 'FAILED' | 'PENDING') => {
+  const finalizeOrder = async (outcome: 'SUCCESS' | 'FAILED' | 'PENDING') => {
     if (isSubmitting) return;
-    setIsSubmitting(true);
     setPaymentAlert(null);
 
-    window.setTimeout(() => {
-      setIsSubmitting(false);
-      if (outcome === 'FAILED') {
-        setPaymentAlert({
-          type: 'error',
-          msg: 'Payment could not be completed. No money was deducted. Please try again or choose Cash on Delivery.',
-        });
-        return;
-      }
-      if (outcome === 'PENDING') {
-        setPaymentAlert({
-          type: 'pending',
-          msg: 'Your bank confirmation is still pending. You can safely retry or switch payment method.',
-        });
-        return;
-      }
+    if (outcome === 'FAILED') {
+      setPaymentAlert({
+        type: 'error',
+        msg: 'Payment could not be completed (test mode). No money was deducted. Please try again or choose Cash on Delivery.',
+      });
+      return;
+    }
+    if (outcome === 'PENDING') {
+      setPaymentAlert({
+        type: 'pending',
+        msg: 'Your bank confirmation is still pending (test mode). You can safely retry or switch payment method.',
+      });
+      return;
+    }
 
-      const orderNumber = `BO-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
+    setIsSubmitting(true);
+    try {
+      const res = await apiPost<{
+        orderNumber: string;
+        status: string;
+        subtotal: number;
+        discountTotal: number;
+        deliveryFee: number;
+        grandTotal: number;
+      }>('/orders', {
+        idempotencyKey,
+        customerName: fullName.trim(),
+        phone: phone.trim(),
+        email: email.trim() || undefined,
+        addressLine1: addressLine1.trim(),
+        city: city.trim(),
+        state: stateName.trim(),
+        pinCode: pinCode.trim(),
+        paymentMethod,
+        couponCode: appliedCoupon || undefined,
+        items: cart.map((i) => ({
+          productId: i.product.id,
+          variantId: i.variant?.id,
+          quantity: i.quantity,
+        })),
+      });
+
       const newOrder: CustomerOrder = {
-        orderNumber,
+        orderNumber: res.orderNumber,
         createdAt: new Date().toISOString().slice(0, 10),
         customerName: fullName.trim(),
         phone: phone.trim(),
         addressSummary: `${addressLine1.trim()}, ${city.trim()}, ${stateName.trim()} - ${pinCode.trim()}`,
         paymentMethod,
-        subtotal: cartSubtotal,
-        discount: couponDiscount,
-        deliveryFee,
-        total: grandTotal,
-        items: [...cart],
+        subtotal: res.subtotal,
+        discount: res.discountTotal,
+        deliveryFee: res.deliveryFee,
+        total: res.grandTotal,
+        items: cart.map((i) => ({
+          productId: i.product.id,
+          variantId: i.variant?.id,
+          title: i.variant ? `${i.product.name} (${i.variant.label})` : i.product.name,
+          unitPrice: i.variant?.price ?? i.product.price,
+          quantity: i.quantity,
+        })),
         currentStageIndex: paymentMethod === 'COD' ? 0 : 1,
-        trackingNumber: `BOEXP-${Math.floor(10000000 + Math.random() * 89999999)}`,
         courierName: 'Bellary Express Courier',
       };
 
       placeOrder(newOrder);
       setConfirmedOrder(newOrder);
       setStep('confirmed');
-    }, 450);
+    } catch (err) {
+      setPaymentAlert({
+        type: 'error',
+        msg:
+          err instanceof ApiError && err.status !== 0
+            ? err.message
+            : 'Could not place order. Check your internet and tap Retry.',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (cart.length === 0 && step !== 'confirmed') {
@@ -119,7 +194,6 @@ export const CheckoutPage: React.FC = () => {
 
   return (
     <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6 pb-20">
-      {/* 4-Step Progress Bar: Cart → Address → Payment → Confirmed */}
       <nav aria-label="Checkout steps" className="bg-white rounded-[12px] border border-[#E5E1D8] p-4 shadow-[var(--shadow-soft)]">
         <ol className="grid grid-cols-4 gap-2 text-center text-xs sm:text-sm font-semibold">
           {[
@@ -169,16 +243,16 @@ export const CheckoutPage: React.FC = () => {
 
           <div className="space-y-2">
             <h2 className="font-heading font-bold text-sm text-[#14213D]">Items Ordered</h2>
-            {confirmedOrder.items.map((item) => (
+            {confirmedOrder.items.map((item, idx) => (
               <div
-                key={`${item.product.id}-${item.variant?.id ?? 'base'}`}
+                key={`${item.productId}-${item.variantId ?? idx}`}
                 className="flex justify-between text-sm py-1.5 border-b border-[#E5E1D8]"
               >
                 <span>
-                  {item.product.name} {item.variant ? `(${item.variant.label})` : ''} × {item.quantity}
+                  {item.title} × {item.quantity}
                 </span>
                 <span className="font-semibold tabular-nums">
-                  {formatInr((item.variant?.price ?? item.product.price) * item.quantity)}
+                  {formatInr(item.unitPrice * item.quantity)}
                 </span>
               </div>
             ))}
@@ -199,7 +273,6 @@ export const CheckoutPage: React.FC = () => {
         </section>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Left Form */}
           <div className="lg:col-span-8 bg-white rounded-[12px] border border-[#E5E1D8] p-5 sm:p-7 shadow-[var(--shadow-soft)]">
             {step === 'address' ? (
               <form onSubmit={handleAddressContinue} className="space-y-5">
@@ -327,12 +400,21 @@ export const CheckoutPage: React.FC = () => {
                 {paymentAlert && (
                   <div className="p-4 rounded-[10px] bg-[#C62828]/10 border border-[#C62828]/25 text-[#C62828] text-sm flex items-start gap-2.5">
                     <AlertTriangle size={18} className="shrink-0 mt-0.5" />
-                    <div>
+                    <div className="flex-1">
                       <div className="font-bold">
-                        {paymentAlert.type === 'pending' ? 'Payment Pending' : 'Payment Failed'}
+                        {paymentAlert.type === 'pending' ? 'Payment Pending' : 'Could Not Complete'}
                       </div>
                       <p>{paymentAlert.msg}</p>
                     </div>
+                    <Button variant="ghost" className="!min-h-[38px] !px-3 text-xs" onClick={() => finalizeOrder('SUCCESS')}>
+                      Retry
+                    </Button>
+                  </div>
+                )}
+
+                {!codAvailable && (
+                  <div className="p-3 rounded-[10px] bg-[#F59E0B]/15 text-[#14213D] text-xs font-semibold">
+                    Cash on Delivery is unavailable for this item, PIN code, or order total. Please pay online.
                   </div>
                 )}
 
@@ -342,7 +424,9 @@ export const CheckoutPage: React.FC = () => {
                     { id: 'CARD', label: 'Credit / Debit Card (Handled inside secure gateway)', icon: CreditCard },
                     { id: 'NETBANKING', label: 'Net Banking', icon: Lock },
                     { id: 'WALLET', label: 'Wallets', icon: ShieldCheck },
-                    { id: 'COD', label: 'Cash on Delivery (Pay at doorstep)', icon: Truck },
+                    ...(codAvailable
+                      ? [{ id: 'COD', label: 'Cash on Delivery (Pay at doorstep)', icon: Truck }]
+                      : []),
                   ].map((opt) => {
                     const Icon = opt.icon;
                     const selected = paymentMethod === opt.id;
@@ -371,11 +455,11 @@ export const CheckoutPage: React.FC = () => {
 
                 <div className="p-3.5 rounded-[10px] bg-[#FAF8F5] border border-[#E5E1D8] space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#14213D]">Test-Mode Payment Controls</span>
-                    <Badge tone="amber">Safe Sandbox</Badge>
+                    <span className="text-xs font-bold text-[#14213D]">Order &amp; Test-Mode Controls</span>
+                    <Badge tone="amber">Test Mode</Badge>
                   </div>
                   <p className="text-xs text-[#5B6372]">
-                    No card details are stored. Use the buttons below to test Success, Pending, or Failure + Retry.
+                    No card details are stored. Place a real order in the database or test Pending / Failure handling.
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
                     <Button
@@ -383,7 +467,7 @@ export const CheckoutPage: React.FC = () => {
                       isLoading={isSubmitting}
                       onClick={() => finalizeOrder('SUCCESS')}
                     >
-                      Pay {formatInr(grandTotal)}
+                      {paymentMethod === 'COD' ? 'Place Order' : `Pay ${formatInr(grandTotal)}`}
                     </Button>
                     <Button
                       variant="ghost"
@@ -405,7 +489,6 @@ export const CheckoutPage: React.FC = () => {
             )}
           </div>
 
-          {/* Right Summary */}
           <aside className="lg:col-span-4 bg-white rounded-[12px] border border-[#E5E1D8] p-5 space-y-4 shadow-[var(--shadow-soft)]">
             <h2 className="font-heading font-bold text-lg text-[#14213D]">Order Summary</h2>
             <div className="space-y-2 max-h-52 overflow-y-auto text-sm">
@@ -435,7 +518,7 @@ export const CheckoutPage: React.FC = () => {
                 </div>
               )}
               <div className="flex justify-between">
-                <span className="text-[#5B6372]">Delivery</span>
+                <span className="text-[#5B6372]">Delivery ({pinCode})</span>
                 <span className="tabular-nums">{deliveryFee === 0 ? 'FREE' : formatInr(deliveryFee)}</span>
               </div>
               <div className="flex justify-between pt-2 border-t border-[#E5E1D8] font-heading font-extrabold text-lg text-[#14213D]">

@@ -1,35 +1,78 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Calendar, CheckCircle2, Clock, Wrench } from 'lucide-react';
+import { apiGet, apiPatch, apiPost, ApiError } from '../lib/api';
 import { useStore } from '../context/StoreContext';
+import { BookableService } from '../types/store';
 import { Badge, Button, formatInr } from '../components/ui/DesignPrimitives';
 
-const SERVICES = [
-  { id: 'ac-service', name: 'AC Foam-Jet Servicing & Checkup', priceInr: 599, duration: '60 mins' },
-  { id: 'ro-service', name: 'RO Water Purifier Filter & TDS Check', priceInr: 399, duration: '45 mins' },
-  { id: 'appliance-install', name: 'Home Appliance Installation & Demo', priceInr: 449, duration: '45 mins' },
+const FALLBACK_SERVICES: BookableService[] = [
+  { id: 'ac-service', slug: 'ac-service', name: 'AC Foam-Jet Servicing & Checkup', priceInr: 599, durationMins: 60, dailyCapacityPerSlot: 2 },
+  { id: 'ro-service', slug: 'ro-service', name: 'RO Water Purifier Filter & TDS Check', priceInr: 399, durationMins: 45, dailyCapacityPerSlot: 2 },
+  { id: 'appliance-install', slug: 'appliance-install', name: 'Home Appliance Installation & Demo', priceInr: 449, durationMins: 45, dailyCapacityPerSlot: 2 },
 ];
 
-const SLOTS = ['09:30 AM – 11:00 AM', '11:30 AM – 01:00 PM', '02:30 PM – 04:00 PM', '04:30 PM – 06:00 PM'];
+interface SlotOption {
+  start: string;
+  end: string;
+  label: string;
+  capacityLeft: number;
+}
 
 export const BookingPage: React.FC = () => {
   const { bookings, addBooking, updateBookingStatus, showToast } = useStore();
-  const [selectedServiceId, setSelectedServiceId] = useState(SERVICES[0].id);
+  const [services, setServices] = useState<BookableService[]>(FALLBACK_SERVICES);
+  const [selectedServiceId, setSelectedServiceId] = useState<string>(FALLBACK_SERVICES[0].id);
   const [date, setDate] = useState(() => {
     const d = new Date(Date.now() + 86400000);
     if (d.getDay() === 0) d.setDate(d.getDate() + 1);
     return d.toISOString().slice(0, 10);
   });
-  const [selectedSlot, setSelectedSlot] = useState(SLOTS[0]);
+  const [slots, setSlots] = useState<SlotOption[]>([]);
+  const [selectedSlot, setSelectedSlot] = useState<string>('09:30');
   const [customerName, setCustomerName] = useState('');
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmedRef, setConfirmedRef] = useState<string | null>(null);
 
-  const selectedService = SERVICES.find((s) => s.id === selectedServiceId) ?? SERVICES[0];
-  const isSunday = new Date(date).getDay() === 0;
+  useEffect(() => {
+    apiGet<{ services: BookableService[] }>('/services')
+      .then((res) => {
+        if (res.services.length > 0) {
+          setServices(res.services);
+          setSelectedServiceId(res.services[0].id);
+        }
+      })
+      .catch(() => {
+        // Keep fallback if offline
+      });
+  }, []);
 
-  const handleBook = (e: React.FormEvent) => {
+  useEffect(() => {
+    if (!selectedServiceId || !date) return;
+    apiGet<{ closed: boolean; slots: SlotOption[] }>(
+      `/bookings/slots?serviceId=${encodeURIComponent(selectedServiceId)}&date=${encodeURIComponent(date)}`
+    )
+      .then((res) => {
+        setSlots(res.slots);
+        const firstOpen = res.slots.find((s) => s.capacityLeft > 0);
+        if (firstOpen) setSelectedSlot(firstOpen.start);
+      })
+      .catch(() => {
+        setSlots([
+          { start: '09:30', end: '11:00', label: '09:30 AM – 11:00 AM', capacityLeft: 2 },
+          { start: '11:30', end: '13:00', label: '11:30 AM – 01:00 PM', capacityLeft: 2 },
+          { start: '14:30', end: '16:00', label: '02:30 PM – 04:00 PM', capacityLeft: 2 },
+          { start: '16:30', end: '18:00', label: '04:30 PM – 06:00 PM', capacityLeft: 2 },
+        ]);
+      });
+  }, [selectedServiceId, date, bookings.length]);
+
+  const selectedService = services.find((s) => s.id === selectedServiceId) ?? services[0];
+  const isSunday = new Date(`${date}T00:00:00Z`).getUTCDay() === 0;
+
+  const handleBook = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (isSunday) return setError('Sundays are closed for technician visits. Please choose Monday–Saturday.');
@@ -37,25 +80,69 @@ export const BookingPage: React.FC = () => {
     if (!/^\d{10}$/.test(phone.trim())) return setError('Please enter a valid 10-digit mobile number.');
     if (address.trim().length < 5) return setError('Please enter your service address.');
 
-    const duplicate = bookings.some(
-      (b) => b.date === date && b.slotLabel === selectedSlot && b.status !== 'Cancelled'
-    );
-    if (duplicate) return setError('This time slot is already booked. Please pick another slot.');
+    setSubmitting(true);
+    try {
+      const res = await apiPost<{
+        referenceNo: string;
+        serviceName: string;
+        priceInr: number | null;
+        status: 'CONFIRMED';
+      }>('/bookings', {
+        serviceId: selectedService.id,
+        serviceName: selectedService.name,
+        date,
+        slotStart: selectedSlot,
+        customerName: customerName.trim(),
+        phone: phone.trim(),
+        address: address.trim(),
+      });
 
-    const referenceNo = `BK-${Math.floor(100000 + Math.random() * 900000)}`;
-    addBooking({
-      referenceNo,
-      serviceName: selectedService.name,
-      priceInr: selectedService.priceInr,
-      date,
-      slotLabel: selectedSlot,
-      customerName: customerName.trim(),
-      phone: phone.trim(),
-      address: address.trim(),
-      status: 'Confirmed',
-    });
-    setConfirmedRef(referenceNo);
-    showToast(`Booking confirmed (${referenceNo})`);
+      const slotObj = slots.find((s) => s.start === selectedSlot);
+      addBooking({
+        referenceNo: res.referenceNo,
+        serviceId: selectedService.id,
+        serviceName: res.serviceName,
+        priceInr: res.priceInr ?? selectedService.priceInr,
+        date,
+        slotLabel: slotObj?.label ?? selectedSlot,
+        customerName: customerName.trim(),
+        phone: phone.trim(),
+        address: address.trim(),
+        status: 'Confirmed',
+      });
+      setConfirmedRef(res.referenceNo);
+      showToast(`Booking confirmed (${res.referenceNo})`);
+    } catch (err) {
+      setError(
+        err instanceof ApiError
+          ? err.message
+          : 'Could not save booking. Check your internet and try again.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleBookingAction = async (
+    b: (typeof bookings)[number],
+    action: 'cancel' | 'reschedule'
+  ) => {
+    try {
+      await apiPatch(`/bookings/${encodeURIComponent(b.referenceNo)}`, {
+        phone: b.phone,
+        action,
+        ...(action === 'reschedule' ? { date: b.date, slotStart: '14:30' } : {}),
+      });
+      updateBookingStatus(
+        b.referenceNo,
+        action === 'cancel' ? 'Cancelled' : 'Rescheduled',
+        b.date,
+        action === 'reschedule' ? '02:30 PM – 04:00 PM' : undefined
+      );
+      showToast(action === 'cancel' ? `Cancelled ${b.referenceNo}` : `Rescheduled ${b.referenceNo}`);
+    } catch (err) {
+      showToast(err instanceof ApiError ? err.message : 'Could not update booking');
+    }
   };
 
   return (
@@ -81,7 +168,7 @@ export const BookingPage: React.FC = () => {
               Booking Confirmed! Reference: {confirmedRef}
             </div>
             <div className="text-sm">
-              {selectedService.name} on {date} ({selectedSlot})
+              {selectedService?.name} on {date}
             </div>
           </div>
         </div>
@@ -96,11 +183,10 @@ export const BookingPage: React.FC = () => {
             <div className="p-3 rounded-[10px] bg-[#C62828]/10 text-[#C62828] text-sm font-medium">{error}</div>
           )}
 
-          {/* 1. Service */}
           <div className="space-y-2">
             <label className="block text-sm font-bold text-[#14213D]">1. Choose Service</label>
             <div className="space-y-2">
-              {SERVICES.map((srv) => (
+              {services.map((srv) => (
                 <label
                   key={srv.id}
                   className={`flex items-center justify-between p-3.5 rounded-[10px] border-2 cursor-pointer ${
@@ -119,7 +205,7 @@ export const BookingPage: React.FC = () => {
                     />
                     <div>
                       <div className="text-sm font-bold text-[#14213D]">{srv.name}</div>
-                      <div className="text-xs text-[#5B6372]">{srv.duration}</div>
+                      <div className="text-xs text-[#5B6372]">{srv.durationMins} mins</div>
                     </div>
                   </div>
                   <span className="font-heading font-extrabold text-sm text-[#14213D] tabular-nums">
@@ -130,7 +216,6 @@ export const BookingPage: React.FC = () => {
             </div>
           </div>
 
-          {/* 2. Date & 3. Time Slot */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-bold text-[#14213D] mb-1.5">
@@ -159,9 +244,9 @@ export const BookingPage: React.FC = () => {
                   onChange={(e) => setSelectedSlot(e.target.value)}
                   className="w-full h-12 px-3 rounded-[10px] border border-[#E5E1D8] bg-[#FAF8F5] text-sm font-semibold"
                 >
-                  {SLOTS.map((slot) => (
-                    <option key={slot} value={slot}>
-                      {slot}
+                  {slots.map((slot) => (
+                    <option key={slot.start} value={slot.start} disabled={slot.capacityLeft <= 0}>
+                      {slot.label} ({slot.capacityLeft > 0 ? `${slot.capacityLeft} left` : 'Full'})
                     </option>
                   ))}
                 </select>
@@ -169,7 +254,6 @@ export const BookingPage: React.FC = () => {
             </div>
           </div>
 
-          {/* 4. Details */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <input
               type="text"
@@ -195,44 +279,41 @@ export const BookingPage: React.FC = () => {
             className="w-full h-12 px-3.5 rounded-[10px] border border-[#E5E1D8] bg-[#FAF8F5] text-sm"
           />
 
-          <Button type="submit" variant="buy" fullWidth disabled={isSunday}>
-            Book Now • {formatInr(selectedService.priceInr)}
+          <Button type="submit" variant="buy" fullWidth disabled={isSunday} isLoading={submitting}>
+            Book Now • {formatInr(selectedService?.priceInr ?? 0)}
           </Button>
         </form>
 
-        {/* Your Bookings */}
         <aside className="lg:col-span-5 bg-white rounded-[12px] border border-[#E5E1D8] p-5 shadow-[var(--shadow-soft)] space-y-4">
           <h2 className="font-heading font-bold text-lg text-[#14213D]">Your Bookings ({bookings.length})</h2>
           {bookings.length === 0 ? (
-            <p className="text-sm text-[#5B6372]">No bookings yet. Your confirmed appointments will appear here.</p>
+            <p className="text-sm text-[#5B6372]">No bookings on this device yet. Your confirmed appointments will appear here.</p>
           ) : (
             <div className="space-y-3">
               {bookings.map((b) => (
                 <div key={b.referenceNo} className="p-4 rounded-[10px] bg-[#FAF8F5] border border-[#E5E1D8] space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-xs font-bold text-[#14213D]">{b.referenceNo}</span>
-                    <Badge tone={b.status === 'Cancelled' ? 'offer' : 'success'}>{b.status}</Badge>
+                    <Badge tone={b.status.toUpperCase() === 'CANCELLED' ? 'offer' : 'success'}>
+                      {b.status}
+                    </Badge>
                   </div>
                   <div className="text-sm font-bold text-[#14213D]">{b.serviceName}</div>
                   <div className="text-xs text-[#5B6372]">
                     {b.date} • {b.slotLabel}
                   </div>
-                  {b.status !== 'Cancelled' && (
-                    <div className="flex gap-2 pt-1">
+                  {b.status.toUpperCase() !== 'CANCELLED' && (
+                    <div className="flex gap-3 pt-1">
                       <button
-                        onClick={() => {
-                          updateBookingStatus(b.referenceNo, 'Rescheduled', b.date, SLOTS[2]);
-                          showToast(`Rescheduled ${b.referenceNo}`);
-                        }}
+                        type="button"
+                        onClick={() => handleBookingAction(b, 'reschedule')}
                         className="text-xs font-semibold text-[#2456E6] hover:underline cursor-pointer"
                       >
                         Reschedule
                       </button>
                       <button
-                        onClick={() => {
-                          updateBookingStatus(b.referenceNo, 'Cancelled');
-                          showToast(`Cancelled ${b.referenceNo}`);
-                        }}
+                        type="button"
+                        onClick={() => handleBookingAction(b, 'cancel')}
                         className="text-xs font-semibold text-[#C62828] hover:underline cursor-pointer"
                       >
                         Cancel

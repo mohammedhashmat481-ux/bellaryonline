@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
-import { PREVIEW_CATEGORIES, PREVIEW_PRODUCTS } from '../../data/mockCatalog';
+import { useCatalog } from '../../context/CatalogContext';
 import { Button, formatInr, SafeImage } from '../ui/DesignPrimitives';
 
 export const Header: React.FC = () => {
@@ -41,6 +41,7 @@ export const Header: React.FC = () => {
     setLanguage,
     showToast,
   } = useStore();
+  const { categories, products, settings } = useCatalog();
 
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
@@ -58,13 +59,13 @@ export const Header: React.FC = () => {
   const suggestions = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase();
     if (!q) return [];
-    return PREVIEW_PRODUCTS.filter(
+    return products.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
         p.categoryName.toLowerCase().includes(q) ||
         p.brand.toLowerCase().includes(q)
     ).slice(0, 5);
-  }, [debouncedSearch]);
+  }, [debouncedSearch, products]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,9 +75,9 @@ export const Header: React.FC = () => {
     navigate({ name: 'plp', searchQuery: searchTerm.trim() });
   };
 
-  const handlePinSubmit = (e: React.FormEvent) => {
+  const handlePinSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = setPinCode(pinInput);
+    const res = await setPinCode(pinInput);
     if (res.serviceable) {
       setPinModalOpen(false);
       showToast(`Delivery available for ${res.pinCode} (${res.estimateText})`);
@@ -91,7 +92,7 @@ export const Header: React.FC = () => {
           <div className="flex items-center gap-2 truncate">
             <Truck size={15} className="text-[#F59E0B] shrink-0" />
             <span className="truncate">
-              Free delivery above ₹499 in Ballari &amp; Vijayanagara • 100% Genuine Products
+              {settings.announcement || 'Free delivery above ₹499 in Ballari & Vijayanagara • 100% Genuine Products'}
             </span>
           </div>
           <div className="hidden md:flex items-center gap-4 shrink-0">
@@ -147,7 +148,7 @@ export const Header: React.FC = () => {
                 </div>
                 <div>
                   <span className="block font-heading font-extrabold text-base sm:text-lg text-[#14213D] leading-none">
-                    Bellary Online
+                    {settings.storeName || 'Bellary Online'}
                   </span>
                   <span className="hidden sm:block text-[11px] font-medium text-[#5B6372] mt-0.5">
                     Trusted Local &amp; National Store
@@ -176,7 +177,7 @@ export const Header: React.FC = () => {
                 {megaMenuOpen && (
                   <div className="absolute left-0 top-full pt-2 w-[640px] z-50">
                     <div className="bg-white rounded-[12px] border border-[#E5E1D8] shadow-[var(--shadow-elevated)] p-5 grid grid-cols-2 gap-3">
-                      {PREVIEW_CATEGORIES.map((cat) => (
+                      {categories.map((cat) => (
                         <button
                           key={cat.id}
                           onClick={() => {
@@ -461,7 +462,7 @@ export const Header: React.FC = () => {
                   Shop by Category
                 </div>
                 <div className="space-y-1">
-                  {PREVIEW_CATEGORIES.map((cat) => (
+                  {categories.map((cat) => (
                     <button
                       key={cat.id}
                       onClick={() => {

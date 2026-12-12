@@ -96,41 +96,56 @@ model Category {
 }
 
 model Product {
-  id              String           @id @default(cuid())
-  slug            String           @unique
-  sku             String           @unique
-  name            String
-  shortSummary    String?
-  description     String
-  categoryId      String
-  category        Category         @relation(fields: [categoryId], references: [id])
-  basePrice       Decimal          @db.Decimal(10, 2)
-  salePrice       Decimal?         @db.Decimal(10, 2)
-  saleStartsAt    DateTime?
-  saleEndsAt      DateTime?
-  taxInclusive    Boolean          @default(true)
-  countryOfOrigin String?
-  importerDetails String?
-  returnWindowDays Int             @default(7)
-  warrantySummary String?
-  isFeatured      Boolean          @default(false)
-  isTrending      Boolean          @default(false)
-  isNewArrival    Boolean          @default(false)
-  isSponsored     Boolean          @default(false)
-  ratingAvg       Decimal          @default(0) @db.Decimal(3, 2)
-  ratingCount     Int              @default(0)
-  specs           Json?
-  faqs            Json?
-  isActive        Boolean          @default(true)
-  createdAt       DateTime         @default(now())
-  updatedAt       DateTime         @updatedAt
+  id                String           @id @default(cuid())
+  slug              String           @unique
+  sku               String           @unique
+  name              String
+  brand             String?
+  tags              String[]         @default([])
+  shortSummary      String?
+  description       String
+  categoryId        String
+  category          Category         @relation(fields: [categoryId], references: [id])
+  basePrice         Decimal          @db.Decimal(10, 2)
+  salePrice         Decimal?         @db.Decimal(10, 2)
+  saleStartsAt      DateTime?
+  saleEndsAt        DateTime?
+  stockQty          Int              @default(0)
+  lowStockThreshold Int              @default(5)
+  freeDelivery      Boolean          @default(false)
+  deliveryCharge    Decimal?         @db.Decimal(10, 2)
+  codAvailable      Boolean          @default(true)
+  returnable        Boolean          @default(true)
+  returnShippingNote String?
+  taxInclusive      Boolean          @default(true)
+  countryOfOrigin   String?
+  importerDetails   String?
+  returnWindowDays  Int              @default(7)
+  warrantySummary   String?
+  weightGrams       Int?
+  isFeatured        Boolean          @default(false)
+  isTrending        Boolean          @default(false)
+  isBestSeller      Boolean          @default(false)
+  isNewArrival      Boolean          @default(false)
+  isSponsored       Boolean          @default(false)
+  sortOrder         Int              @default(0)
+  metaTitle         String?
+  metaDescription   String?
+  ratingAvg         Decimal          @default(0) @db.Decimal(3, 2)
+  ratingCount       Int              @default(0)
+  specs             Json?
+  faqs              Json?
+  isActive          Boolean          @default(true)
+  archivedAt        DateTime?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
 
-  images          ProductImage[]
-  variants        ProductVariant[]
-  priceHistory    PriceHistory[]
-  reviews         Review[]
-  wishlistItems   WishlistItem[]
-  orderItems      OrderItem[]
+  images            ProductImage[]
+  variants          ProductVariant[]
+  priceHistory      PriceHistory[]
+  reviews           Review[]
+  wishlistItems     WishlistItem[]
+  orderItems        OrderItem[]
 
   @@index([categoryId, isActive])
   @@index([isFeatured, isActive])
@@ -153,6 +168,8 @@ model ProductVariant {
   product    Product @relation(fields: [productId], references: [id], onDelete: Cascade)
   sku        String  @unique
   title      String
+  colorHex   String?
+  imageUrl   String?
   attributes Json    // e.g. { "color": "Navy", "size": "M" }
   price      Decimal @db.Decimal(10, 2)
   salePrice  Decimal? @db.Decimal(10, 2)
@@ -166,43 +183,56 @@ model PriceHistory {
   id         String   @id @default(cuid())
   productId  String
   product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  variantId  String?
   price      Decimal  @db.Decimal(10, 2)
   recordedAt DateTime @default(now())
 
   @@index([productId, recordedAt])
+  @@index([productId, variantId, recordedAt])
 }
 
 model Offer {
-  id          String   @id @default(cuid())
-  code        String?  @unique
-  title       String
-  description String
-  bannerUrl   String?
-  discountType String  // PERCENT | FLAT
-  discountVal Decimal  @db.Decimal(10, 2)
-  startsAt    DateTime
-  endsAt      DateTime
-  terms       String?
-  isActive    Boolean  @default(true)
+  id                String   @id @default(cuid())
+  code              String?  @unique
+  title             String
+  description       String
+  bannerUrl         String?
+  discountType      String   // PERCENT | FLAT
+  discountVal       Decimal  @db.Decimal(10, 2)
+  minOrderValue     Decimal? @db.Decimal(10, 2)
+  usageLimit        Int?
+  usedCount         Int      @default(0)
+  categorySlug      String?
+  isUpcomingVisible Boolean  @default(true)
+  startsAt          DateTime
+  endsAt            DateTime
+  terms             String?
+  isActive          Boolean  @default(true)
 }
 
 model Order {
   id              String      @id @default(cuid())
   orderNumber     String      @unique
+  idempotencyKey  String?     @unique
   userId          String?
   user            User?       @relation(fields: [userId], references: [id])
+  customerName    String?
   guestEmail      String?
   guestPhone      String?
   status          OrderStatus @default(PLACED)
   paymentMethod   String
+  paymentStatus   String      @default("PENDING")
   paymentRef      String?
+  couponCode      String?
   subtotal        Decimal     @db.Decimal(10, 2)
   discountTotal   Decimal     @default(0) @db.Decimal(10, 2)
   deliveryFee     Decimal     @default(0) @db.Decimal(10, 2)
   grandTotal      Decimal     @db.Decimal(10, 2)
   shippingAddress Json
   trackingNumber  String?
+  courierName     String?
   courierUrl      String?
+  adminNote       String?
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
 
@@ -228,37 +258,107 @@ model OrderItem {
 }
 
 model ReturnRequest {
-  id          String       @id @default(cuid())
-  referenceNo String       @unique
-  orderId     String
-  order       Order        @relation(fields: [orderId], references: [id])
-  userId      String?
-  user        User?        @relation(fields: [userId], references: [id])
-  reason      String
-  description String?
-  photoUrls   Json?
-  status      ReturnStatus @default(SUBMITTED)
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
+  id           String       @id @default(cuid())
+  referenceNo  String       @unique
+  orderId      String
+  order        Order        @relation(fields: [orderId], references: [id])
+  userId       String?
+  user         User?        @relation(fields: [userId], references: [id])
+  productId    String?
+  productName  String?
+  quantity     Int          @default(1)
+  phone        String?
+  reason       String
+  description  String?
+  photoUrls    Json?
+  status       ReturnStatus @default(SUBMITTED)
+  adminNote    String?
+  refundAmount Decimal?     @db.Decimal(10, 2)
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
 
   @@index([orderId, status])
   @@index([userId, createdAt])
 }
 
 model Booking {
-  id          String        @id @default(cuid())
-  referenceNo String        @unique
-  userId      String?
-  user        User?         @relation(fields: [userId], references: [id])
-  serviceName String
-  slotStart   DateTime
-  slotEnd     DateTime
-  status      BookingStatus @default(PENDING)
-  notes       String?
-  createdAt   DateTime      @default(now())
+  id           String        @id @default(cuid())
+  referenceNo  String        @unique
+  userId       String?
+  user         User?         @relation(fields: [userId], references: [id])
+  serviceId    String?
+  serviceName  String
+  priceInr     Decimal?      @db.Decimal(10, 2)
+  customerName String?
+  phone        String?
+  address      String?
+  slotStart    DateTime
+  slotEnd      DateTime
+  status       BookingStatus @default(PENDING)
+  notes        String?
+  adminNote    String?
+  createdAt    DateTime      @default(now())
 
   @@index([userId, slotStart])
   @@index([slotStart, status])
+}
+
+model DeliveryZone {
+  id           String   @id @default(cuid())
+  name         String
+  pinPrefix    String   @unique
+  fee          Decimal  @db.Decimal(10, 2)
+  freeAbove    Decimal  @db.Decimal(10, 2)
+  etaMinDays   Int
+  etaMaxDays   Int
+  codAvailable Boolean  @default(true)
+  isActive     Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model StoreSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model HomeAd {
+  id             String    @id @default(cuid())
+  slot           String
+  tag            String
+  title          String
+  subtitle       String?
+  imageUrl       String
+  price          Decimal?  @db.Decimal(10, 2)
+  compareAtPrice Decimal?  @db.Decimal(10, 2)
+  pricePrefix    String?
+  discountBadge  String?
+  ctaText        String    @default("Shop Now")
+  linkType       String
+  linkValue      String?
+  isSponsored    Boolean   @default(false)
+  isActive       Boolean   @default(true)
+  sortOrder      Int       @default(0)
+  startsAt       DateTime?
+  endsAt         DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([isActive, slot, sortOrder])
+}
+
+model BookableService {
+  id                   String  @id @default(cuid())
+  slug                 String  @unique
+  name                 String
+  description          String?
+  priceInr             Decimal @db.Decimal(10, 2)
+  durationMins         Int     @default(60)
+  dailyCapacityPerSlot Int     @default(2)
+  isActive             Boolean @default(true)
+  sortOrder            Int     @default(0)
 }
 
 model AuditLog {

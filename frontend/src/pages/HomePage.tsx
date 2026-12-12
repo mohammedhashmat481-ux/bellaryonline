@@ -11,13 +11,8 @@ import {
   Truck,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import {
-  HERO_AD_TILES,
-  HeroAdTile,
-  PREVIEW_CATEGORIES,
-  PREVIEW_OFFERS,
-  PREVIEW_PRODUCTS,
-} from '../data/mockCatalog';
+import { useCatalog } from '../context/CatalogContext';
+import { HomeAd } from '../types/store';
 import { Badge, Button, formatInr, SafeImage } from '../components/ui/DesignPrimitives';
 import { ProductCard } from '../components/product/ProductCard';
 
@@ -45,17 +40,42 @@ function useCountdown(targetIso?: string) {
 
 export const HomePage: React.FC = () => {
   const { navigate, recentlyViewedIds, showToast } = useStore();
+  const { categories, products, homeAds, offers, loading } = useCatalog();
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [consentChecked, setConsentChecked] = useState(false);
 
-  const todaysDeals = PREVIEW_PRODUCTS.filter((p) => Boolean(p.dealEndsAt));
-  const trending = PREVIEW_PRODUCTS.filter((p) => p.isTrending);
-  const bestSellers = PREVIEW_PRODUCTS.filter((p) => p.isBestSeller);
-  const featured = PREVIEW_PRODUCTS.filter((p) => p.isFeatured);
-  const newArrivals = PREVIEW_PRODUCTS.filter((p) => p.isNewArrival);
-  const upcomingOffers = PREVIEW_OFFERS.filter((o) => o.isUpcoming);
-  const recentlyViewed = PREVIEW_PRODUCTS.filter((p) => recentlyViewedIds.includes(p.id));
+  const todaysDeals = products.filter(
+    (p) => Boolean(p.dealEndsAt) && new Date(p.dealEndsAt as string).getTime() > Date.now()
+  );
+  const trending = products.filter((p) => p.isTrending);
+  const bestSellers = products.filter((p) => p.isBestSeller);
+  const featured = products.filter((p) => p.isFeatured);
+  const newArrivals = products.filter((p) => p.isNewArrival);
+  const featuredAndNew = [...featured, ...newArrivals].filter(
+    (p, idx, arr) => arr.findIndex((x) => x.id === p.id) === idx
+  );
+  const upcomingOffers = offers.filter((o) => o.isUpcoming);
+  const recentlyViewed = products.filter((p) => recentlyViewedIds.includes(p.id));
+  const verifiedReviews = products.flatMap((p) => p.reviews).slice(0, 2);
   const dealCountdown = useCountdown(todaysDeals[0]?.dealEndsAt);
+
+  const spotlightAds = homeAds.filter((a) => a.slot === 'spotlight').slice(0, 1);
+  const sideAds = homeAds.filter((a) => a.slot === 'side').slice(0, 2);
+  const miniAds = homeAds.filter((a) => a.slot === 'mini').slice(0, 4);
+
+  const openAd = (ad: HomeAd) => {
+    if (ad.linkType === 'product' && ad.linkValue) {
+      navigate({ name: 'pdp', productSlug: ad.linkValue });
+    } else if (ad.linkType === 'category') {
+      navigate({ name: 'plp', categorySlug: ad.linkValue || undefined });
+    } else if (ad.linkType === 'booking') {
+      navigate({ name: 'booking' });
+    } else if (ad.linkType === 'url' && ad.linkValue) {
+      window.open(ad.linkValue, '_blank', 'noopener,noreferrer');
+    } else {
+      navigate({ name: 'plp' });
+    }
+  };
 
   const handleNewsletter = (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,255 +94,263 @@ export const HomePage: React.FC = () => {
 
   return (
     <main className="space-y-12 sm:space-y-16 pb-10">
-      {/* 1. Category Shortcuts (Swipeable on mobile) */}
-      <section aria-label="Category shortcuts" className="bg-white border-b border-[#E5E1D8]">
-        <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-4">
-          <div className="flex items-center gap-4 sm:gap-6 overflow-x-auto no-scrollbar">
-            {PREVIEW_CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => navigate({ name: 'plp', categorySlug: cat.slug })}
-                className="flex flex-col items-center gap-2 shrink-0 w-20 sm:w-24 group cursor-pointer"
-              >
-                <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-[15%] overflow-hidden border-2 border-[#E5E1D8] group-hover:border-[#2456E6] transition-colors bg-[#F3EFE8] flex items-center justify-center">
-                  <span className="font-heading font-extrabold text-lg text-[#14213D]/40" aria-hidden="true">
-                    {cat.name.charAt(0)}
+      {/* 1. Category Shortcuts */}
+      {categories.length > 0 && (
+        <section aria-label="Category shortcuts" className="bg-white border-b border-[#E5E1D8]">
+          <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-4">
+            <div className="flex items-center gap-4 sm:gap-6 overflow-x-auto no-scrollbar">
+              {categories.map((cat) => (
+                <button
+                  key={cat.id}
+                  onClick={() => navigate({ name: 'plp', categorySlug: cat.slug })}
+                  className="flex flex-col items-center gap-2 shrink-0 w-20 sm:w-24 group cursor-pointer"
+                >
+                  <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-[15%] overflow-hidden border-2 border-[#E5E1D8] group-hover:border-[#2456E6] transition-colors bg-[#F3EFE8] flex items-center justify-center">
+                    <span className="font-heading font-extrabold text-lg text-[#14213D]/40" aria-hidden="true">
+                      {cat.name.charAt(0)}
+                    </span>
+                    {cat.imageUrl && (
+                      <img
+                        src={cat.imageUrl}
+                        alt={cat.name}
+                        loading="lazy"
+                        decoding="async"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
+                    )}
+                  </div>
+                  <span className="text-xs sm:text-[13px] font-semibold text-[#14213D] text-center leading-tight line-clamp-2 group-hover:text-[#2456E6]">
+                    {cat.name}
                   </span>
-                  <img
-                    src={cat.imageUrl}
-                    alt={cat.name}
-                    loading="lazy"
-                    decoding="async"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                    className="absolute inset-0 w-full h-full object-cover"
-                  />
-                </div>
-                <span className="text-xs sm:text-[13px] font-semibold text-[#14213D] text-center leading-tight line-clamp-2 group-hover:text-[#2456E6]">
-                  {cat.name}
-                </span>
-              </button>
-            ))}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {/* 2. Featured Product Ads & Offer Sub-Sections (Bento Ad Grid) */}
-      <section aria-label="Featured product ads and top offers" className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-3.5 sm:space-y-4">
-        {/* Top Row: 1 Compact Spotlight Ad + 2 Best-Product Sub-Ads */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3.5 sm:gap-4">
-          {HERO_AD_TILES.filter((ad) => ad.slot === 'spotlight').map((ad) => {
-            const openAd = (tile: HeroAdTile) => {
-              if (tile.target.type === 'pdp') navigate({ name: 'pdp', productSlug: tile.target.productSlug });
-              else if (tile.target.type === 'plp') navigate({ name: 'plp', categorySlug: tile.target.categorySlug });
-              else navigate({ name: 'booking' });
-            };
-            return (
-              <div
-                key={ad.id}
-                onClick={() => openAd(ad)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    openAd(ad);
-                  }
-                }}
-                className="md:col-span-2 lg:col-span-6 rounded-[12px] bg-[#14213D] text-white overflow-hidden border border-[#14213D] shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-elevated)] transition-shadow grid grid-cols-1 sm:grid-cols-12 cursor-pointer group"
-              >
-                <div className="sm:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-3">
-                  <div className="space-y-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badge tone="amber">
-                        <Sparkles size={12} />
-                        {ad.tag}
-                      </Badge>
-                      {ad.discountBadge && <Badge tone="offer">{ad.discountBadge}</Badge>}
-                    </div>
-                    <h1 className="font-heading font-extrabold text-xl sm:text-2xl leading-snug text-white group-hover:text-[#F59E0B] transition-colors">
-                      {ad.title}
-                    </h1>
-                    <p className="text-xs sm:text-sm text-white/80 leading-relaxed">{ad.subtitle}</p>
-                  </div>
-
-                  <div className="space-y-3 pt-1">
-                    <div className="flex items-baseline gap-2.5">
-                      <span className="font-heading font-extrabold text-2xl text-[#F59E0B] tabular-nums">
-                        {formatInr(ad.price)}
-                      </span>
-                      {ad.prior30DayPrice && (
-                        <span className="text-xs text-white/65 line-through tabular-nums">
-                          30d low: {formatInr(ad.prior30DayPrice)}
-                        </span>
+      {(spotlightAds.length > 0 || sideAds.length > 0 || miniAds.length > 0) && (
+        <section
+          aria-label="Featured product ads and top offers"
+          className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-3.5 sm:space-y-4"
+        >
+          {(spotlightAds.length > 0 || sideAds.length > 0) && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3.5 sm:gap-4">
+              {spotlightAds.map((ad) => (
+                <div
+                  key={ad.id}
+                  onClick={() => openAd(ad)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      openAd(ad);
+                    }
+                  }}
+                  className="md:col-span-2 lg:col-span-6 rounded-[12px] bg-[#14213D] text-white overflow-hidden border border-[#14213D] shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-elevated)] transition-shadow grid grid-cols-1 sm:grid-cols-12 cursor-pointer group"
+                >
+                  <div className="sm:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-3">
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge tone="amber">
+                          <Sparkles size={12} />
+                          {ad.tag}
+                        </Badge>
+                        {ad.discountBadge && <Badge tone="offer">{ad.discountBadge}</Badge>}
+                      </div>
+                      <h1 className="font-heading font-extrabold text-xl sm:text-2xl leading-snug text-white group-hover:text-[#F59E0B] transition-colors">
+                        {ad.title}
+                      </h1>
+                      {ad.subtitle && (
+                        <p className="text-xs sm:text-sm text-white/80 leading-relaxed">{ad.subtitle}</p>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#F59E0B] text-[#14213D] font-bold text-xs sm:text-sm">
-                        {ad.ctaText}
-                        <ArrowRight size={15} />
-                      </span>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          navigate({ name: 'plp' });
-                        }}
-                        className="px-3 py-2 rounded-[10px] border border-white/25 text-xs font-semibold text-white hover:bg-white/10 cursor-pointer"
-                      >
-                        All Deals
-                      </button>
+
+                    <div className="space-y-3 pt-1">
+                      {ad.price !== null && (
+                        <div className="flex items-baseline gap-2.5">
+                          <span className="font-heading font-extrabold text-2xl text-[#F59E0B] tabular-nums">
+                            {ad.pricePrefix ? `${ad.pricePrefix} ` : ''}
+                            {formatInr(ad.price)}
+                          </span>
+                          {ad.compareAtPrice && ad.compareAtPrice > ad.price && (
+                            <span className="text-xs text-white/65 line-through tabular-nums">
+                              30d low: {formatInr(ad.compareAtPrice)}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#F59E0B] text-[#14213D] font-bold text-xs sm:text-sm">
+                          {ad.ctaText}
+                          <ArrowRight size={15} />
+                        </span>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate({ name: 'plp' });
+                          }}
+                          className="px-3 py-2 rounded-[10px] border border-white/25 text-xs font-semibold text-white hover:bg-white/10 cursor-pointer"
+                        >
+                          All Deals
+                        </button>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="sm:col-span-5 relative min-h-[170px] sm:min-h-[220px] bg-[#1E3158]">
-                  <img
-                    src={ad.imageUrl}
-                    alt={ad.title}
-                    loading="eager"
-                    fetchPriority="high"
-                    decoding="async"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
-                  />
+                  <div className="sm:col-span-5 relative min-h-[170px] sm:min-h-[220px] bg-[#1E3158]">
+                    <img
+                      src={ad.imageUrl}
+                      alt={ad.title}
+                      loading="eager"
+                      fetchPriority="high"
+                      decoding="async"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                      className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                    />
+                  </div>
                 </div>
-              </div>
-            );
-          })}
+              ))}
 
-          {HERO_AD_TILES.filter((ad) => ad.slot === 'side').map((ad) => (
-            <button
-              key={ad.id}
-              type="button"
-              onClick={() => {
-                if (ad.target.type === 'pdp') navigate({ name: 'pdp', productSlug: ad.target.productSlug });
-                else if (ad.target.type === 'plp') navigate({ name: 'plp', categorySlug: ad.target.categorySlug });
-                else navigate({ name: 'booking' });
-              }}
-              className="lg:col-span-3 rounded-[12px] bg-white border border-[#E5E1D8] p-4 shadow-[var(--shadow-soft)] hover:border-[#2456E6] hover:shadow-[var(--shadow-elevated)] transition-all flex flex-col justify-between gap-3 text-left cursor-pointer group"
-            >
-              <div className="flex items-start justify-between gap-2 w-full">
-                <div className="space-y-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#2456E6]">
-                      {ad.tag}
-                    </span>
-                    {ad.isSponsored && (
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#FAF8F5] border border-[#E5E1D8] text-[#5B6372]">
-                        Sponsored
-                      </span>
+              {sideAds.map((ad) => (
+                <button
+                  key={ad.id}
+                  type="button"
+                  onClick={() => openAd(ad)}
+                  className="lg:col-span-3 rounded-[12px] bg-white border border-[#E5E1D8] p-4 shadow-[var(--shadow-soft)] hover:border-[#2456E6] hover:shadow-[var(--shadow-elevated)] transition-all flex flex-col justify-between gap-3 text-left cursor-pointer group"
+                >
+                  <div className="flex items-start justify-between gap-2 w-full">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] font-bold uppercase tracking-wider text-[#2456E6]">
+                          {ad.tag}
+                        </span>
+                        {ad.isSponsored && (
+                          <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#FAF8F5] border border-[#E5E1D8] text-[#5B6372]">
+                            Sponsored
+                          </span>
+                        )}
+                      </div>
+                      <h2 className="font-heading font-bold text-base text-[#14213D] leading-snug line-clamp-2 group-hover:text-[#2456E6]">
+                        {ad.title}
+                      </h2>
+                      {ad.subtitle && (
+                        <p className="text-xs text-[#5B6372] line-clamp-1">{ad.subtitle}</p>
+                      )}
+                    </div>
+                    {ad.discountBadge && (
+                      <Badge tone="offer" className="shrink-0">
+                        {ad.discountBadge}
+                      </Badge>
                     )}
                   </div>
-                  <h2 className="font-heading font-bold text-base text-[#14213D] leading-snug line-clamp-2 group-hover:text-[#2456E6]">
-                    {ad.title}
-                  </h2>
-                  <p className="text-xs text-[#5B6372] line-clamp-1">{ad.subtitle}</p>
-                </div>
-                {ad.discountBadge && (
-                  <Badge tone="offer" className="shrink-0">
-                    {ad.discountBadge}
-                  </Badge>
-                )}
-              </div>
 
-              <div className="flex items-end justify-between gap-3 w-full pt-1">
-                <div>
-                  <div className="flex items-baseline gap-1.5">
-                    <span className="font-heading font-extrabold text-lg text-[#14213D] tabular-nums">
-                      {formatInr(ad.price)}
-                    </span>
-                    {ad.prior30DayPrice && (
-                      <span className="text-xs text-[#5B6372] line-through tabular-nums">
-                        {formatInr(ad.prior30DayPrice)}
+                  <div className="flex items-end justify-between gap-3 w-full pt-1">
+                    <div>
+                      {ad.price !== null && (
+                        <div className="flex items-baseline gap-1.5">
+                          <span className="font-heading font-extrabold text-lg text-[#14213D] tabular-nums">
+                            {ad.pricePrefix ? `${ad.pricePrefix} ` : ''}
+                            {formatInr(ad.price)}
+                          </span>
+                          {ad.compareAtPrice && ad.compareAtPrice > ad.price && (
+                            <span className="text-xs text-[#5B6372] line-through tabular-nums">
+                              {formatInr(ad.compareAtPrice)}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#2456E6] mt-1">
+                        {ad.ctaText} <ArrowRight size={13} />
                       </span>
+                    </div>
+
+                    <div className="w-20 h-20 rounded-[10px] overflow-hidden bg-[#F3EFE8] border border-[#E5E1D8] shrink-0">
+                      <img
+                        src={ad.imageUrl}
+                        alt={ad.title}
+                        loading="eager"
+                        decoding="async"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      />
+                    </div>
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {miniAds.length > 0 && (
+            <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+              {miniAds.map((ad) => (
+                <button
+                  key={ad.id}
+                  type="button"
+                  onClick={() => openAd(ad)}
+                  className="rounded-[12px] bg-white border border-[#E5E1D8] p-3 flex items-center gap-3 shadow-[var(--shadow-soft)] hover:border-[#2456E6] hover:shadow-[var(--shadow-elevated)] transition-all text-left cursor-pointer group"
+                >
+                  <div className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-[10px] overflow-hidden bg-[#F3EFE8] border border-[#E5E1D8] shrink-0">
+                    <img
+                      src={ad.imageUrl}
+                      alt={ad.title}
+                      loading="lazy"
+                      decoding="async"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#2456E6] truncate">
+                        {ad.tag}
+                      </span>
+                      {ad.isSponsored ? (
+                        <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[#FAF8F5] text-[#5B6372] shrink-0">
+                          Ad
+                        </span>
+                      ) : ad.discountBadge ? (
+                        <span className="text-[10px] font-bold text-[#C62828] shrink-0">
+                          {ad.discountBadge}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="font-heading font-bold text-xs sm:text-sm text-[#14213D] truncate group-hover:text-[#2456E6] mt-0.5">
+                      {ad.title}
+                    </div>
+                    {ad.price !== null && (
+                      <div className="flex items-baseline gap-1.5 mt-1">
+                        <span className="font-heading font-extrabold text-sm text-[#14213D] tabular-nums">
+                          {ad.pricePrefix ? `${ad.pricePrefix} ` : ''}
+                          {formatInr(ad.price)}
+                        </span>
+                        {ad.compareAtPrice && ad.compareAtPrice > ad.price && (
+                          <span className="text-[11px] text-[#5B6372] line-through tabular-nums">
+                            {formatInr(ad.compareAtPrice)}
+                          </span>
+                        )}
+                      </div>
                     )}
                   </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[#2456E6] mt-1">
-                    {ad.ctaText} <ArrowRight size={13} />
-                  </span>
-                </div>
-
-                <div className="w-20 h-20 rounded-[10px] overflow-hidden bg-[#F3EFE8] border border-[#E5E1D8] shrink-0">
-                  <img
-                    src={ad.imageUrl}
-                    alt={ad.title}
-                    loading="eager"
-                    decoding="async"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                </div>
-              </div>
-            </button>
-          ))}
-        </div>
-
-        {/* Bottom Row: 4 Compact Mini Product / Service Ad Sub-Sections */}
-        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-          {HERO_AD_TILES.filter((ad) => ad.slot === 'mini').map((ad) => (
-            <button
-              key={ad.id}
-              type="button"
-              onClick={() => {
-                if (ad.target.type === 'pdp') navigate({ name: 'pdp', productSlug: ad.target.productSlug });
-                else if (ad.target.type === 'plp') navigate({ name: 'plp', categorySlug: ad.target.categorySlug });
-                else navigate({ name: 'booking' });
-              }}
-              className="rounded-[12px] bg-white border border-[#E5E1D8] p-3 flex items-center gap-3 shadow-[var(--shadow-soft)] hover:border-[#2456E6] hover:shadow-[var(--shadow-elevated)] transition-all text-left cursor-pointer group"
-            >
-              <div className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-[10px] overflow-hidden bg-[#F3EFE8] border border-[#E5E1D8] shrink-0">
-                <img
-                  src={ad.imageUrl}
-                  alt={ad.title}
-                  loading="lazy"
-                  decoding="async"
-                  onError={(e) => {
-                    e.currentTarget.style.display = 'none';
-                  }}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                />
-              </div>
-
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center justify-between gap-1">
-                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#2456E6] truncate">
-                    {ad.tag}
-                  </span>
-                  {ad.isSponsored ? (
-                    <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[#FAF8F5] text-[#5B6372] shrink-0">
-                      Ad
-                    </span>
-                  ) : ad.discountBadge ? (
-                    <span className="text-[10px] font-bold text-[#C62828] shrink-0">
-                      {ad.discountBadge}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="font-heading font-bold text-xs sm:text-sm text-[#14213D] truncate group-hover:text-[#2456E6] mt-0.5">
-                  {ad.title}
-                </div>
-                <div className="flex items-baseline gap-1.5 mt-1">
-                  <span className="font-heading font-extrabold text-sm text-[#14213D] tabular-nums">
-                    {ad.pricePrefix ? `${ad.pricePrefix} ` : ''}
-                    {formatInr(ad.price)}
-                  </span>
-                  {ad.prior30DayPrice && (
-                    <span className="text-[11px] text-[#5B6372] line-through tabular-nums">
-                      {formatInr(ad.prior30DayPrice)}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       {/* 3. Trust Strip */}
       <section className="max-w-[1320px] mx-auto px-4 sm:px-6">
@@ -351,6 +379,14 @@ export const HomePage: React.FC = () => {
           })}
         </div>
       </section>
+
+      {loading && products.length === 0 ? (
+        <section className="max-w-[1320px] mx-auto px-4 sm:px-6 grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-4 gap-4 animate-pulse">
+          {[1, 2, 3, 4].map((n) => (
+            <div key={n} className="h-80 rounded-[14px] bg-[#E5E1D8]/50" />
+          ))}
+        </section>
+      ) : null}
 
       {/* 4. Today's Deals & Special Offers */}
       {todaysDeals.length > 0 && (
@@ -387,106 +423,111 @@ export const HomePage: React.FC = () => {
       )}
 
       {/* 5. Trending Products */}
-      <section className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-5">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <span className="block text-[11px] font-extrabold uppercase tracking-wider text-[#2456E6] mb-1">
-              Popular This Week
-            </span>
-            <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-[#14213D]">
-              Trending Now
-            </h2>
-            <p className="text-sm text-[#5B6372] mt-0.5">Most viewed and ordered by shoppers across India.</p>
+      {trending.length > 0 && (
+        <section className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-5">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <span className="block text-[11px] font-extrabold uppercase tracking-wider text-[#2456E6] mb-1">
+                Popular This Week
+              </span>
+              <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-[#14213D]">
+                Trending Now
+              </h2>
+              <p className="text-sm text-[#5B6372] mt-0.5">Most viewed and ordered by shoppers across India.</p>
+            </div>
+            <Button variant="ghost" onClick={() => navigate({ name: 'plp' })}>
+              View All <ArrowRight size={15} />
+            </Button>
           </div>
-          <Button variant="ghost" onClick={() => navigate({ name: 'plp' })}>
-            View All <ArrowRight size={15} />
-          </Button>
-        </div>
-        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
-          {trending.slice(0, 4).map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      </section>
-
-      {/* 6. Shop by Category (Equal Size Cards) */}
-      <section className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-5">
-        <div>
-          <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-[#14213D]">
-            Shop by Category
-          </h2>
-          <p className="text-sm text-[#5B6372] mt-1">Browse clearly organised departments.</p>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-          {PREVIEW_CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              onClick={() => navigate({ name: 'plp', categorySlug: cat.slug })}
-              className="group bg-white rounded-[12px] border border-[#E5E1D8] overflow-hidden shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-elevated)] transition-all text-left flex flex-col cursor-pointer"
-            >
-              <SafeImage src={cat.imageUrl} alt={cat.name} aspectRatio="1:1" />
-              <div className="p-3.5 flex-1 flex flex-col justify-between">
-                <div>
-                  <div className="font-heading font-bold text-sm text-[#14213D] group-hover:text-[#2456E6]">
-                    {cat.name}
-                  </div>
-                  <div className="text-xs text-[#5B6372] mt-1 line-clamp-2">{cat.tagline}</div>
-                </div>
-                <div className="text-xs font-semibold text-[#2456E6] mt-2 inline-flex items-center gap-1">
-                  Explore <ArrowRight size={13} />
-                </div>
-              </div>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* 7. Best Sellers */}
-      <section className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-5">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <span className="block text-[11px] font-extrabold uppercase tracking-wider text-[#F59E0B] mb-1">
-              Most Loved by Customers
-            </span>
-            <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-[#14213D]">Best Sellers</h2>
-            <p className="text-sm text-[#5B6372] mt-0.5">Top-rated essentials with hundreds of verified reviews.</p>
-          </div>
-          <Button variant="ghost" onClick={() => navigate({ name: 'plp' })}>
-            See All <ArrowRight size={15} />
-          </Button>
-        </div>
-        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
-          {bestSellers.slice(0, 4).map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-      </section>
-
-      {/* 8. Featured Collections & 9. New Arrivals */}
-      <section className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-5">
-        <div className="flex items-end justify-between gap-3">
-          <div>
-            <span className="block text-[11px] font-extrabold uppercase tracking-wider text-[#137A46] mb-1">
-              Fresh &amp; Curated
-            </span>
-            <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-[#14213D]">
-              Featured &amp; New Arrivals
-            </h2>
-            <p className="text-sm text-[#5B6372] mt-0.5">Handpicked additions for home, wardrobe and daily care.</p>
-          </div>
-          <Button variant="ghost" onClick={() => navigate({ name: 'plp' })}>
-            Browse All <ArrowRight size={15} />
-          </Button>
-        </div>
-        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
-          {[...featured, ...newArrivals]
-            .filter((p, idx, arr) => arr.findIndex((x) => x.id === p.id) === idx)
-            .slice(0, 4)
-            .map((product) => (
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+            {trending.slice(0, 4).map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
+
+      {/* 6. Shop by Category */}
+      {categories.length > 0 && (
+        <section className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-5">
+          <div>
+            <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-[#14213D]">
+              Shop by Category
+            </h2>
+            <p className="text-sm text-[#5B6372] mt-1">Browse clearly organised departments.</p>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
+            {categories.map((cat) => (
+              <button
+                key={cat.id}
+                onClick={() => navigate({ name: 'plp', categorySlug: cat.slug })}
+                className="group bg-white rounded-[12px] border border-[#E5E1D8] overflow-hidden shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-elevated)] transition-all text-left flex flex-col cursor-pointer"
+              >
+                <SafeImage src={cat.imageUrl} alt={cat.name} aspectRatio="1:1" />
+                <div className="p-3.5 flex-1 flex flex-col justify-between">
+                  <div>
+                    <div className="font-heading font-bold text-sm text-[#14213D] group-hover:text-[#2456E6]">
+                      {cat.name}
+                    </div>
+                    <div className="text-xs text-[#5B6372] mt-1 line-clamp-2">{cat.tagline}</div>
+                  </div>
+                  <div className="text-xs font-semibold text-[#2456E6] mt-2 inline-flex items-center gap-1">
+                    Explore <ArrowRight size={13} />
+                  </div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 7. Best Sellers */}
+      {bestSellers.length > 0 && (
+        <section className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-5">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <span className="block text-[11px] font-extrabold uppercase tracking-wider text-[#F59E0B] mb-1">
+                Most Loved by Customers
+              </span>
+              <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-[#14213D]">Best Sellers</h2>
+              <p className="text-sm text-[#5B6372] mt-0.5">Top-rated essentials with verified reviews.</p>
+            </div>
+            <Button variant="ghost" onClick={() => navigate({ name: 'plp' })}>
+              See All <ArrowRight size={15} />
+            </Button>
+          </div>
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+            {bestSellers.slice(0, 4).map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* 8. Featured & New Arrivals (fallback to all products if no flags set) */}
+      {(featuredAndNew.length > 0 || products.length > 0) && (
+        <section className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-5">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <span className="block text-[11px] font-extrabold uppercase tracking-wider text-[#137A46] mb-1">
+                Fresh &amp; Curated
+              </span>
+              <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-[#14213D]">
+                {featuredAndNew.length > 0 ? 'Featured & New Arrivals' : 'All Products'}
+              </h2>
+              <p className="text-sm text-[#5B6372] mt-0.5">Handpicked additions for home, wardrobe and daily care.</p>
+            </div>
+            <Button variant="ghost" onClick={() => navigate({ name: 'plp' })}>
+              Browse All <ArrowRight size={15} />
+            </Button>
+          </div>
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+            {(featuredAndNew.length > 0 ? featuredAndNew : products).slice(0, 4).map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 10. Upcoming Deals */}
       {upcomingOffers.length > 0 && (
@@ -502,8 +543,8 @@ export const HomePage: React.FC = () => {
               </h2>
               <p className="text-sm text-[#5B6372]">{upcomingOffers[0].subtitle}</p>
               <p className="text-xs font-semibold text-[#2456E6]">
-                Starts {new Date(upcomingOffers[0].startsAt).toLocaleDateString('en-IN')} • Code:{' '}
-                {upcomingOffers[0].code}
+                Starts {new Date(upcomingOffers[0].startsAt).toLocaleDateString('en-IN')}
+                {upcomingOffers[0].code ? ` • Code: ${upcomingOffers[0].code}` : ''}
               </p>
             </div>
             <Button
@@ -532,7 +573,7 @@ export const HomePage: React.FC = () => {
 
       {/* 12. Why Shop With Us & 13. Verified Customer Reviews */}
       <section className="max-w-[1320px] mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5 bg-[#14213D] text-white rounded-[12px] p-6 sm:p-8 space-y-4">
+        <div className={`${verifiedReviews.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12'} bg-[#14213D] text-white rounded-[12px] p-6 sm:p-8 space-y-4`}>
           <h2 className="font-heading font-extrabold text-2xl">Why Shop With Bellary Online?</h2>
           <ul className="space-y-3 text-sm text-white/85">
             <li className="flex items-start gap-2.5">
@@ -550,10 +591,9 @@ export const HomePage: React.FC = () => {
           </ul>
         </div>
 
-        <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {PREVIEW_PRODUCTS.flatMap((p) => p.reviews)
-            .slice(0, 2)
-            .map((rev) => (
+        {verifiedReviews.length > 0 && (
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {verifiedReviews.map((rev) => (
               <div
                 key={rev.id}
                 className="bg-white rounded-[12px] border border-[#E5E1D8] p-5 shadow-[var(--shadow-soft)] flex flex-col justify-between gap-3"
@@ -579,7 +619,8 @@ export const HomePage: React.FC = () => {
                 </div>
               </div>
             ))}
-        </div>
+          </div>
+        )}
       </section>
 
       {/* 14. Newsletter (Unticked Consent Choice) */}

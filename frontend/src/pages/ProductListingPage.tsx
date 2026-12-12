@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { PREVIEW_CATEGORIES, PREVIEW_PRODUCTS } from '../data/mockCatalog';
+import { useCatalog } from '../context/CatalogContext';
 import { Button, formatInr } from '../components/ui/DesignPrimitives';
 import { ProductCard } from '../components/product/ProductCard';
 
@@ -12,20 +12,21 @@ export const ProductListingPage: React.FC<{
   initialSearch?: string;
 }> = ({ categorySlug, initialSearch = '' }) => {
   const { navigate } = useStore();
+  const { categories, products } = useCatalog();
   const [localSearch, setLocalSearch] = useState(initialSearch);
   const [selectedCat, setSelectedCat] = useState<string>(categorySlug ?? 'all');
-  const [maxPrice, setMaxPrice] = useState<number>(5000);
+  const [maxPrice, setMaxPrice] = useState<number>(20000);
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
   const [minRating, setMinRating] = useState<number>(0);
   const [discountOnly, setDiscountOnly] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<SortOption>('popularity');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
-  const activeCategory = PREVIEW_CATEGORIES.find((c) => c.slug === selectedCat);
+  const activeCategory = categories.find((c) => c.slug === selectedCat);
 
   const filteredProducts = useMemo(() => {
     const q = localSearch.trim().toLowerCase();
-    const list = PREVIEW_PRODUCTS.filter((p) => {
+    const list = products.filter((p) => {
       if (selectedCat !== 'all' && p.categorySlug !== selectedCat) return false;
       if (p.price > maxPrice) return false;
       if (inStockOnly && p.stockQty <= 0) return false;
@@ -49,11 +50,11 @@ export const ProductListingPage: React.FC<{
       if (sortBy === 'newest') return Number(Boolean(b.isNewArrival)) - Number(Boolean(a.isNewArrival));
       return b.reviewCount - a.reviewCount;
     });
-  }, [selectedCat, maxPrice, inStockOnly, minRating, discountOnly, localSearch, sortBy]);
+  }, [products, selectedCat, maxPrice, inStockOnly, minRating, discountOnly, localSearch, sortBy]);
 
   const clearAll = () => {
     setSelectedCat('all');
-    setMaxPrice(5000);
+    setMaxPrice(20000);
     setInStockOnly(false);
     setMinRating(0);
     setDiscountOnly(false);
@@ -66,10 +67,10 @@ export const ProductListingPage: React.FC<{
       label: activeCategory?.name ?? selectedCat,
       onRemove: () => setSelectedCat('all'),
     },
-    maxPrice < 5000 && {
+    maxPrice < 20000 && {
       key: 'price',
       label: `Up to ${formatInr(maxPrice)}`,
-      onRemove: () => setMaxPrice(5000),
+      onRemove: () => setMaxPrice(20000),
     },
     inStockOnly && {
       key: 'stock',
@@ -104,7 +105,7 @@ export const ProductListingPage: React.FC<{
           >
             All Categories
           </button>
-          {PREVIEW_CATEGORIES.map((c) => (
+          {categories.map((c) => (
             <button
               key={c.id}
               onClick={() => setSelectedCat(c.slug)}
@@ -129,7 +130,7 @@ export const ProductListingPage: React.FC<{
         <input
           type="range"
           min={500}
-          max={5000}
+          max={20000}
           step={250}
           value={maxPrice}
           onChange={(e) => setMaxPrice(Number(e.target.value))}

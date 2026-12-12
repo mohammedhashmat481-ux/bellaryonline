@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeftRight,
   CheckCircle2,
@@ -12,11 +12,13 @@ import {
   Share2,
   ShieldCheck,
   ShoppingCart,
+  Truck,
   X,
   ZoomIn,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { PREVIEW_PRODUCTS } from '../data/mockCatalog';
+import { useCatalog } from '../context/CatalogContext';
+import { Product } from '../types/store';
 import {
   Badge,
   Button,
@@ -39,16 +41,64 @@ export const ProductDetailsPage: React.FC<{ productSlug: string }> = ({ productS
     setPinCode,
     showToast,
   } = useStore();
+  const { products, getProductBySlug } = useCatalog();
 
-  const product = PREVIEW_PRODUCTS.find((p) => p.slug === productSlug) ?? PREVIEW_PRODUCTS[0];
+  const cached = products.find((p) => p.slug === productSlug) ?? null;
+  const [product, setProduct] = useState<Product | null>(cached);
+  const [loading, setLoading] = useState(!cached);
   const [selectedImageIdx, setSelectedImageIdx] = useState(0);
   const [zoomed, setZoomed] = useState(false);
   const [selectedVariantId, setSelectedVariantId] = useState<string | undefined>(
-    product.variants?.find((v) => v.stockQty > 0)?.id ?? product.variants?.[0]?.id
+    cached?.variants?.find((v) => v.stockQty > 0)?.id ?? cached?.variants?.[0]?.id
   );
   const [qty, setQty] = useState(1);
   const [pinInput, setPinInput] = useState(pinCheck?.pinCode ?? '583101');
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(!cached);
+    setSelectedImageIdx(0);
+    setQty(1);
+    getProductBySlug(productSlug).then((loaded) => {
+      if (!active) return;
+      setProduct(loaded);
+      setSelectedVariantId(
+        loaded?.variants?.find((v) => v.stockQty > 0)?.id ?? loaded?.variants?.[0]?.id
+      );
+      setLoading(false);
+    });
+    return () => {
+      active = false;
+    };
+  }, [productSlug, getProductBySlug]);
+
+  if (loading && !product) {
+    return (
+      <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-8 animate-pulse grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="lg:col-span-6 aspect-square rounded-[12px] bg-[#E5E1D8]/60" />
+        <div className="lg:col-span-6 space-y-4">
+          <div className="h-8 w-2/3 rounded bg-[#E5E1D8]/60" />
+          <div className="h-12 w-1/3 rounded bg-[#E5E1D8]/60" />
+          <div className="h-40 rounded-[12px] bg-[#E5E1D8]/50" />
+        </div>
+      </main>
+    );
+  }
+
+  if (!product) {
+    return (
+      <main className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
+        <h1 className="font-heading font-extrabold text-2xl text-[#14213D]">Product not found</h1>
+        <p className="text-sm text-[#5B6372]">
+          This item may have been removed or is currently unavailable.
+        </p>
+        <Button variant="buy" onClick={() => navigate({ name: 'plp' })}>
+          Back to shop
+        </Button>
+      </main>
+    );
+  }
 
   const activeVariant = product.variants?.find((v) => v.id === selectedVariantId);
   const activePrice = activeVariant?.price ?? product.price;
@@ -57,13 +107,13 @@ export const ProductDetailsPage: React.FC<{ productSlug: string }> = ({ productS
   const isWishlisted = wishlistIds.includes(product.id);
   const isCompared = compareIds.includes(product.id);
 
-  const relatedProducts = PREVIEW_PRODUCTS.filter(
-    (p) => p.id !== product.id && (p.categorySlug === product.categorySlug || p.isBestSeller)
-  ).slice(0, 4);
+  const relatedProducts = products
+    .filter((p) => p.id !== product.id && (p.categorySlug === product.categorySlug || p.isBestSeller))
+    .slice(0, 4);
 
-  const handlePinCheck = (e: React.FormEvent) => {
+  const handlePinCheck = async (e: React.FormEvent) => {
     e.preventDefault();
-    setPinCode(pinInput);
+    await setPinCode(pinInput);
   };
 
   const handleShare = async () => {
@@ -312,6 +362,17 @@ export const ProductDetailsPage: React.FC<{ productSlug: string }> = ({ productS
                 Check
               </Button>
             </form>
+            {product.freeDelivery && (
+              <div className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#137A46] bg-[#137A46]/10 px-3 py-1.5 rounded-lg">
+                <Truck size={15} />
+                Free Delivery on this product
+              </div>
+            )}
+            {product.codAvailable === false && (
+              <div className="text-xs font-semibold text-[#C62828]">
+                Cash on Delivery not available for this product (Prepaid only)
+              </div>
+            )}
             {pinCheck && (
               <div className="text-xs sm:text-sm space-y-1">
                 {pinCheck.serviceable ? (
@@ -321,8 +382,14 @@ export const ProductDetailsPage: React.FC<{ productSlug: string }> = ({ productS
                       {pinCheck.estimateText} ({pinCheck.areaName})
                     </div>
                     <div className="text-[#5B6372]">
-                      Delivery: {activePrice >= pinCheck.freeAbove ? 'FREE' : formatInr(pinCheck.deliveryFee)} (Free above{' '}
-                      {formatInr(pinCheck.freeAbove)}) • {pinCheck.codAvailable ? 'Cash on Delivery available' : 'Prepaid only'}
+                      Delivery:{' '}
+                      {product.freeDelivery || activePrice >= pinCheck.freeAbove
+                        ? 'FREE'
+                        : formatInr(Math.max(pinCheck.deliveryFee, product.deliveryCharge ?? 0))}{' '}
+                      (Free above {formatInr(pinCheck.freeAbove)}) •{' '}
+                      {pinCheck.codAvailable && product.codAvailable !== false
+                        ? 'Cash on Delivery available'
+                        : 'Prepaid only'}
                     </div>
                   </>
                 ) : (
@@ -337,7 +404,11 @@ export const ProductDetailsPage: React.FC<{ productSlug: string }> = ({ productS
             <div className="flex items-start gap-2.5 p-3 rounded-[10px] bg-[#FAF8F5]">
               <RefreshCw size={16} className="text-[#2456E6] shrink-0 mt-0.5" />
               <div>
-                <div className="font-bold">{product.returnWindowDays}-Day Return Policy</div>
+                <div className="font-bold">
+                  {product.returnable === false
+                    ? 'Non-Returnable Item'
+                    : `${product.returnWindowDays}-Day Return Policy`}
+                </div>
                 <div className="text-[#5B6372]">{product.returnShippingNote}</div>
               </div>
             </div>

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { ArrowRight, Bookmark, Minus, Plus, ShoppingBag, Tag, Trash2 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { useCatalog } from '../context/CatalogContext';
+import { computeDeliveryFee } from '../lib/delivery';
 import { Button, formatInr, SafeImage } from '../components/ui/DesignPrimitives';
 
 export const CartPage: React.FC = () => {
@@ -19,20 +21,18 @@ export const CartPage: React.FC = () => {
     pinCheck,
     navigate,
   } = useStore();
+  const { settings } = useCatalog();
 
   const [couponInput, setCouponInput] = useState('');
   const [couponFeedback, setCouponFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
 
-  const deliveryFee =
-    cartSubtotal === 0 || (pinCheck && cartSubtotal >= pinCheck.freeAbove)
-      ? 0
-      : pinCheck?.deliveryFee ?? 49;
+  const { deliveryFee } = computeDeliveryFee(cart, pinCheck, settings);
   const grandTotal = Math.max(0, cartSubtotal - couponDiscount + deliveryFee);
 
-  const handleApplyCoupon = (e: React.FormEvent) => {
+  const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!couponInput.trim()) return;
-    const res = applyCoupon(couponInput);
+    const res = await applyCoupon(couponInput);
     setCouponFeedback({ ok: res.ok, msg: res.message });
     if (res.ok) setCouponInput('');
   };

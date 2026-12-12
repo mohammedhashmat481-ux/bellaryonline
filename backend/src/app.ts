@@ -1,16 +1,25 @@
+import path from 'path';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import compression from 'compression';
 import rateLimit from 'express-rate-limit';
 import morgan from 'morgan';
+import { assertAuthConfig } from './lib/auth';
+import { sendError } from './lib/http';
 import { v1Router } from './routes/v1';
 
 export function createApp() {
+  assertAuthConfig();
+
   const app = express();
 
   app.set('trust proxy', 1);
-  app.use(helmet());
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: { policy: 'cross-origin' },
+    })
+  );
   app.use(compression());
   app.use(
     cors({
@@ -21,10 +30,19 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
   app.use(morgan('combined'));
 
-  // General API rate limit (120 req/min per IP)
+  // Serve uploaded product & ad images
+  app.use(
+    '/uploads',
+    express.static(path.resolve(__dirname, '..', 'uploads'), {
+      maxAge: '30d',
+      immutable: true,
+    })
+  );
+
+  // General API rate limit (180 req/min per IP)
   const apiLimiter = rateLimit({
     windowMs: 60 * 1000,
-    max: 120,
+    max: 180,
     standardHeaders: true,
     legacyHeaders: false,
     message: {
@@ -51,6 +69,8 @@ export function createApp() {
       message: 'The requested API endpoint does not exist.',
     });
   });
+
+  app.use(sendError);
 
   return app;
 }

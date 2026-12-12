@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Product } from '../../types/store';
 import { useStore } from '../../context/StoreContext';
+import { useCatalog } from '../../context/CatalogContext';
 import { formatInr } from '../ui/DesignPrimitives';
 
 export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
@@ -23,7 +24,9 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
     toggleCompare,
     setQuickViewProduct,
     recordView,
+    pinCheck,
   } = useStore();
+  const { settings } = useCatalog();
 
   const [imgFailed, setImgFailed] = useState(false);
   const [justAdded, setJustAdded] = useState(false);
@@ -248,7 +251,10 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
 
             <span className="inline-flex items-center gap-1 text-[#5B6372] font-medium shrink-0">
               <Truck size={12} className="text-[#14213D]/70" />
-              {product.price >= 499 ? 'Free Delivery' : `${product.returnWindowDays}d Return`}
+              {product.freeDelivery ||
+              product.price >= (pinCheck?.freeAbove ?? settings.globalFreeDeliveryAbove)
+                ? 'Free Delivery'
+                : `${product.returnWindowDays}d Return`}
             </span>
           </div>
         </div>

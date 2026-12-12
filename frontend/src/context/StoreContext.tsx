@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useMemo, useState } from 'react';
+import { apiPost } from '../lib/api';
 import {
   AppRoute,
   CartItem,
@@ -9,7 +10,7 @@ import {
   Product,
   ProductVariant,
 } from '../types/store';
-import { checkPinCodePreview, PREVIEW_PRODUCTS } from '../data/mockCatalog';
+import { checkPinCodePreview } from '../data/mockCatalog';
 
 type LanguageCode = 'EN' | 'KN' | 'HI';
 
@@ -22,7 +23,7 @@ interface StoreContextValue {
   cartSubtotal: number;
   appliedCoupon: string | null;
   couponDiscount: number;
-  applyCoupon: (code: string) => { ok: boolean; message: string };
+  applyCoupon: (code: string) => Promise<{ ok: boolean; message: string }>;
   removeCoupon: () => void;
   isCartOpen: boolean;
   setIsCartOpen: (open: boolean) => void;
@@ -36,7 +37,12 @@ interface StoreContextValue {
   placeOrder: (order: CustomerOrder) => void;
   bookings: CustomerBooking[];
   addBooking: (booking: CustomerBooking) => void;
-  updateBookingStatus: (referenceNo: string, status: CustomerBooking['status'], newDate?: string, newSlot?: string) => void;
+  updateBookingStatus: (
+    referenceNo: string,
+    status: CustomerBooking['status'],
+    newDate?: string,
+    newSlot?: string
+  ) => void;
   returns: CustomerReturn[];
   submitReturn: (ret: CustomerReturn) => void;
   wishlistIds: string[];
@@ -48,7 +54,7 @@ interface StoreContextValue {
   recentSearches: string[];
   recordSearch: (term: string) => void;
   pinCheck: PinCodeCheck | null;
-  setPinCode: (pin: string) => PinCodeCheck;
+  setPinCode: (pin: string) => Promise<PinCodeCheck>;
   language: LanguageCode;
   setLanguage: (lang: LanguageCode) => void;
   quickViewProduct: Product | null;
@@ -61,39 +67,20 @@ const StoreContext = createContext<StoreContextValue | null>(null);
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [route, setRoute] = useState<AppRoute>({ name: 'home' });
-  const [cart, setCart] = useState<CartItem[]>([
-    { product: PREVIEW_PRODUCTS[0], variant: PREVIEW_PRODUCTS[0].variants?.[0], quantity: 1 },
-  ]);
+  const [cart, setCart] = useState<CartItem[]>([]);
   const [savedForLater, setSavedForLater] = useState<CartItem[]>([]);
   const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
+  const [couponDiscountAmount, setCouponDiscountAmount] = useState<number>(0);
   const [isCartOpen, setIsCartOpen] = useState(false);
 
-  const [orders, setOrders] = useState<CustomerOrder[]>([
-    {
-      orderNumber: 'BO-2026-481920',
-      createdAt: '2026-11-26',
-      customerName: 'Guest Shopper',
-      phone: '9876543210',
-      addressSummary: 'Station Road, Ballari, Karnataka - 583101',
-      paymentMethod: 'UPI',
-      subtotal: 1649,
-      discount: 0,
-      deliveryFee: 0,
-      total: 1649,
-      items: [{ product: PREVIEW_PRODUCTS[1], variant: PREVIEW_PRODUCTS[1].variants?.[1], quantity: 1 }],
-      currentStageIndex: 4, // Shipped
-      trackingNumber: 'INDPOST-583101992',
-      courierName: 'Bellary Express Courier',
-    },
-  ]);
-
+  const [orders, setOrders] = useState<CustomerOrder[]>([]);
   const [bookings, setBookings] = useState<CustomerBooking[]>([]);
   const [returns, setReturns] = useState<CustomerReturn[]>([]);
 
-  const [wishlistIds, setWishlistIds] = useState<string[]>(['prod-2']);
+  const [wishlistIds, setWishlistIds] = useState<string[]>([]);
   const [compareIds, setCompareIds] = useState<string[]>([]);
-  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(['prod-1', 'prod-2', 'prod-4']);
-  const [recentSearches, setRecentSearches] = useState<string[]>(['Headphones', 'Kadai', 'Groundnut Oil']);
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
+  const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [pinCheck, setPinCheck] = useState<PinCodeCheck | null>(() => checkPinCodePreview('583101'));
   const [language, setLanguage] = useState<LanguageCode>('EN');
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
@@ -167,6 +154,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const clearCart = () => {
     setCart([]);
     setAppliedCoupon(null);
+    setCouponDiscountAmount(0);
   };
 
   const cartCount = useMemo(() => cart.reduce((acc, item) => acc + item.quantity, 0), [cart]);
@@ -181,28 +169,38 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const couponDiscount = useMemo(() => {
     if (!appliedCoupon || cartSubtotal <= 0) return 0;
-    if (appliedCoupon === 'BELLARY10') return Math.round(cartSubtotal * 0.1);
-    if (appliedCoupon === 'LOOM200' && cartSubtotal >= 1999) return 200;
-    return 0;
-  }, [appliedCoupon, cartSubtotal]);
+    return Math.min(cartSubtotal, couponDiscountAmount);
+  }, [appliedCoupon, cartSubtotal, couponDiscountAmount]);
 
-  const applyCoupon = (rawCode: string) => {
+  const applyCoupon = async (rawCode: string): Promise<{ ok: boolean; message: string }> => {
     const code = rawCode.trim().toUpperCase();
-    if (code === 'BELLARY10') {
-      setAppliedCoupon(code);
-      return { ok: true, message: 'Coupon BELLARY10 applied (10% off).' };
-    }
-    if (code === 'LOOM200') {
-      if (cartSubtotal < 1999) {
-        return { ok: false, message: 'LOOM200 requires a minimum cart value of ₹1,999.' };
+    if (!code) return { ok: false, message: 'Enter a coupon code.' };
+    try {
+      const res = await apiPost<{ valid: boolean; code?: string; discount: number; message: string }>(
+        '/coupons/validate',
+        { code, subtotal: cartSubtotal }
+      );
+      if (res.valid) {
+        setAppliedCoupon(res.code ?? code);
+        setCouponDiscountAmount(res.discount);
+        return { ok: true, message: res.message };
       }
-      setAppliedCoupon(code);
-      return { ok: true, message: 'Coupon LOOM200 applied (₹200 off).' };
+      return { ok: false, message: res.message };
+    } catch {
+      // Offline fallback only when backend unavailable
+      if (code === 'BELLARY10') {
+        setAppliedCoupon(code);
+        setCouponDiscountAmount(Math.round(cartSubtotal * 0.1));
+        return { ok: true, message: 'Coupon BELLARY10 applied (10% off).' };
+      }
+      return { ok: false, message: `Could not validate coupon "${code}".` };
     }
-    return { ok: false, message: `Coupon "${code}" is invalid or expired. Try BELLARY10.` };
   };
 
-  const removeCoupon = () => setAppliedCoupon(null);
+  const removeCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponDiscountAmount(0);
+  };
 
   const placeOrder = (order: CustomerOrder) => {
     setOrders((prev) => [order, ...prev]);
@@ -265,10 +263,41 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     );
   };
 
-  const setPinCode = (pin: string) => {
-    const res = checkPinCodePreview(pin);
-    setPinCheck(res);
-    return res;
+  const setPinCode = async (pin: string): Promise<PinCodeCheck> => {
+    const clean = pin.trim();
+    if (!/^\d{6}$/.test(clean)) {
+      const invalid = checkPinCodePreview(clean);
+      setPinCheck(invalid);
+      return invalid;
+    }
+    try {
+      const res = await apiPost<{
+        serviceable: boolean;
+        pinCode: string;
+        areaName: string;
+        baseFeeInr?: number;
+        feeInr: number;
+        freeAboveInr: number;
+        estimateText: string;
+        codAvailable: boolean;
+      }>('/delivery/check', { pinCode: clean, subtotalInr: cartSubtotal });
+
+      const mapped: PinCodeCheck = {
+        pinCode: res.pinCode,
+        serviceable: res.serviceable,
+        areaName: res.areaName,
+        deliveryFee: res.baseFeeInr ?? res.feeInr,
+        freeAbove: res.freeAboveInr,
+        estimateText: res.estimateText,
+        codAvailable: res.codAvailable,
+      };
+      setPinCheck(mapped);
+      return mapped;
+    } catch {
+      const fallback = checkPinCodePreview(clean);
+      setPinCheck(fallback);
+      return fallback;
+    }
   };
 
   return (
