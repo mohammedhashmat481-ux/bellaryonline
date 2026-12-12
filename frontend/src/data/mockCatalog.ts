@@ -66,7 +66,7 @@ export const PREVIEW_CATEGORIES: Category[] = [
     name: 'Home Services',
     tagline: 'Book verified technicians',
     description: 'AC servicing, RO water purifier checkup and appliance installation at transparent rates.',
-    imageUrl: 'https://images.unsplash.com/photo-1581578731548-c64645cc6952?auto=format&fit=crop&w=800&q=80',
+    imageUrl: 'https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&w=800&q=80',
     aspectRatio: '1:1',
     productCount: 2,
     badge: 'Bookable Slots',

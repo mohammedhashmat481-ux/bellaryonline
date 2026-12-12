@@ -78,8 +78,20 @@ export const HomePage: React.FC = () => {
                 onClick={() => navigate({ name: 'plp', categorySlug: cat.slug })}
                 className="flex flex-col items-center gap-2 shrink-0 w-20 sm:w-24 group cursor-pointer"
               >
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden border-2 border-[#E5E1D8] group-hover:border-[#2456E6] transition-colors bg-[#FAF8F5]">
-                  <img src={cat.imageUrl} alt={cat.name} className="w-full h-full object-cover" />
+                <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-[15%] overflow-hidden border-2 border-[#E5E1D8] group-hover:border-[#2456E6] transition-colors bg-[#F3EFE8] flex items-center justify-center">
+                  <span className="font-heading font-extrabold text-lg text-[#14213D]/40" aria-hidden="true">
+                    {cat.name.charAt(0)}
+                  </span>
+                  <img
+                    src={cat.imageUrl}
+                    alt={cat.name}
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
                 </div>
                 <span className="text-xs sm:text-[13px] font-semibold text-[#14213D] text-center leading-tight line-clamp-2 group-hover:text-[#2456E6]">
                   {cat.name}
