@@ -448,6 +448,121 @@ export const PREVIEW_PRODUCTS: Product[] = [
   },
 ];
 
+export interface HeroAdTile {
+  id: string;
+  slot: 'spotlight' | 'side' | 'mini';
+  tag: string;
+  isSponsored?: boolean;
+  title: string;
+  subtitle: string;
+  price: number;
+  prior30DayPrice?: number;
+  pricePrefix?: string;
+  discountBadge?: string;
+  imageUrl: string;
+  ctaText: string;
+  target:
+    | { type: 'pdp'; productSlug: string }
+    | { type: 'plp'; categorySlug?: string }
+    | { type: 'booking' };
+}
+
+export const HERO_AD_TILES: HeroAdTile[] = [
+  {
+    id: 'ad-spotlight-audio',
+    slot: 'spotlight',
+    tag: 'Featured Product Ad',
+    title: 'Studio Quiet ANC Headphones',
+    subtitle: '45h battery • Dual-device Bluetooth 5.3 • 1-Year Warranty',
+    price: 2999,
+    prior30DayPrice: 3999,
+    discountBadge: '25% OFF',
+    imageUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&fm=webp&w=640&q=80',
+    ctaText: 'Shop Deal',
+    target: { type: 'pdp', productSlug: 'kaveri-anc-wireless-headphones' },
+  },
+  {
+    id: 'ad-side-kadai',
+    slot: 'side',
+    tag: 'Kitchen Best Seller',
+    isSponsored: true,
+    title: 'Tri-Ply Steel Deep Kadai (26 cm)',
+    subtitle: 'Induction & gas ready • 5-Yr Warranty',
+    price: 1649,
+    prior30DayPrice: 2190,
+    discountBadge: '25% OFF',
+    imageUrl: 'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&fm=webp&w=500&q=80',
+    ctaText: 'View Offer',
+    target: { type: 'pdp', productSlug: 'triply-stainless-kadai-26cm' },
+  },
+  {
+    id: 'ad-side-oil',
+    slot: 'side',
+    tag: 'Same-Day Ballari',
+    title: 'Wood-Pressed Groundnut Oil (5L)',
+    subtitle: 'Unrefined local farm batch • Lakdi Ghani',
+    price: 1180,
+    prior30DayPrice: 1320,
+    discountBadge: '11% OFF',
+    imageUrl: 'https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?auto=format&fit=crop&fm=webp&w=500&q=80',
+    ctaText: 'Order Now',
+    target: { type: 'pdp', productSlug: 'cold-pressed-groundnut-oil-5l' },
+  },
+  {
+    id: 'ad-mini-shoes',
+    slot: 'mini',
+    tag: 'Footwear Deal',
+    isSponsored: true,
+    title: 'CloudWalk Mesh Shoes',
+    subtitle: 'Cushioned daily grip',
+    price: 1999,
+    prior30DayPrice: 2699,
+    discountBadge: '26% OFF',
+    imageUrl: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&fm=webp&w=320&q=80',
+    ctaText: 'Shop',
+    target: { type: 'pdp', productSlug: 'cushioned-walking-sneakers' },
+  },
+  {
+    id: 'ad-mini-charger',
+    slot: 'mini',
+    tag: 'Fast Tech',
+    title: '65W GaN 3-Port Charger',
+    subtitle: 'Laptop + 2 phones',
+    price: 1799,
+    prior30DayPrice: 2299,
+    discountBadge: '22% OFF',
+    imageUrl: 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&fm=webp&w=320&q=80',
+    ctaText: 'Shop',
+    target: { type: 'pdp', productSlug: 'gan-65w-fast-charger-3-port' },
+  },
+  {
+    id: 'ad-mini-kurta',
+    slot: 'mini',
+    tag: 'Handloom Cotton',
+    title: 'Pure Cotton Straight Kurta',
+    subtitle: 'Pre-washed comfort',
+    price: 899,
+    prior30DayPrice: 1199,
+    discountBadge: '25% OFF',
+    imageUrl: 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&fm=webp&w=320&q=80',
+    ctaText: 'Shop',
+    target: { type: 'pdp', productSlug: 'ilkal-cotton-everyday-kurta' },
+  },
+  {
+    id: 'ad-mini-service',
+    slot: 'mini',
+    tag: 'Home Services',
+    title: 'AC & RO Technician Visit',
+    subtitle: 'Verified same-day slots',
+    price: 399,
+    pricePrefix: 'From',
+    discountBadge: 'Book Online',
+    imageUrl: 'https://images.unsplash.com/photo-1621905251918-48416bd8575a?auto=format&fit=crop&fm=webp&w=320&q=80',
+    ctaText: 'Book',
+    target: { type: 'booking' },
+  },
+];
+
 export const PREVIEW_OFFERS: OfferBanner[] = [
   {
     id: 'off-1',

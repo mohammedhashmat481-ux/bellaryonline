@@ -11,8 +11,14 @@ import {
   Truck,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { PREVIEW_CATEGORIES, PREVIEW_OFFERS, PREVIEW_PRODUCTS } from '../data/mockCatalog';
-import { Badge, Button, SafeImage } from '../components/ui/DesignPrimitives';
+import {
+  HERO_AD_TILES,
+  HeroAdTile,
+  PREVIEW_CATEGORIES,
+  PREVIEW_OFFERS,
+  PREVIEW_PRODUCTS,
+} from '../data/mockCatalog';
+import { Badge, Button, formatInr, SafeImage } from '../components/ui/DesignPrimitives';
 import { ProductCard } from '../components/product/ProductCard';
 
 function useCountdown(targetIso?: string) {
@@ -102,54 +108,219 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* 2. Hero Banner */}
-      <section className="max-w-[1320px] mx-auto px-4 sm:px-6">
-        <div className="rounded-[12px] bg-[#14213D] text-white overflow-hidden shadow-[var(--shadow-elevated)] grid grid-cols-1 lg:grid-cols-12">
-          <div className="lg:col-span-7 p-6 sm:p-10 lg:p-14 flex flex-col justify-center space-y-5">
-            <Badge tone="amber" className="w-fit">
-              <Sparkles size={13} />
-              Direct &amp; Transparent Shopping
-            </Badge>
-            <h1 className="font-heading font-extrabold text-3xl sm:text-4xl lg:text-5xl leading-[1.12] text-white">
-              Quality essentials for your home, wardrobe &amp; daily life.
-            </h1>
-            <p className="text-base sm:text-lg text-white/80 max-w-xl leading-relaxed">
-              Clear prices with 30-day price history, fast PIN-code delivery checks, and simple no-confusion returns.
-            </p>
-            <div className="flex flex-wrap gap-3 pt-1">
-              <Button variant="buy" onClick={() => navigate({ name: 'plp' })}>
-                Shop Now
-                <ArrowRight size={18} />
-              </Button>
-              <Button
-                variant="ghost"
-                className="!border-white/30 !text-white hover:!bg-white/10"
-                onClick={() => navigate({ name: 'plp', categorySlug: 'home-kitchen' })}
+      {/* 2. Featured Product Ads & Offer Sub-Sections (Bento Ad Grid) */}
+      <section aria-label="Featured product ads and top offers" className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-3.5 sm:space-y-4">
+        {/* Top Row: 1 Compact Spotlight Ad + 2 Best-Product Sub-Ads */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3.5 sm:gap-4">
+          {HERO_AD_TILES.filter((ad) => ad.slot === 'spotlight').map((ad) => {
+            const openAd = (tile: HeroAdTile) => {
+              if (tile.target.type === 'pdp') navigate({ name: 'pdp', productSlug: tile.target.productSlug });
+              else if (tile.target.type === 'plp') navigate({ name: 'plp', categorySlug: tile.target.categorySlug });
+              else navigate({ name: 'booking' });
+            };
+            return (
+              <div
+                key={ad.id}
+                onClick={() => openAd(ad)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openAd(ad);
+                  }
+                }}
+                className="md:col-span-2 lg:col-span-6 rounded-[12px] bg-[#14213D] text-white overflow-hidden border border-[#14213D] shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-elevated)] transition-shadow grid grid-cols-1 sm:grid-cols-12 cursor-pointer group"
               >
-                Explore Categories
-              </Button>
-            </div>
-          </div>
+                <div className="sm:col-span-7 p-5 sm:p-6 flex flex-col justify-between gap-3">
+                  <div className="space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone="amber">
+                        <Sparkles size={12} />
+                        {ad.tag}
+                      </Badge>
+                      {ad.discountBadge && <Badge tone="offer">{ad.discountBadge}</Badge>}
+                    </div>
+                    <h1 className="font-heading font-extrabold text-xl sm:text-2xl leading-snug text-white group-hover:text-[#F59E0B] transition-colors">
+                      {ad.title}
+                    </h1>
+                    <p className="text-xs sm:text-sm text-white/80 leading-relaxed">{ad.subtitle}</p>
+                  </div>
 
-          <div className="lg:col-span-5 relative min-h-[240px] sm:min-h-[320px] bg-[#1E3158]">
-            <img
-              src="https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&fm=webp&w=960&q=80"
-              alt="Curated home and lifestyle products"
-              loading="eager"
-              fetchPriority="high"
-              decoding="async"
-              className="w-full h-full object-cover"
-            />
-            <div className="absolute bottom-4 left-4 right-4 bg-white/95 backdrop-blur-sm text-[#14213D] rounded-[10px] p-3.5 shadow-md flex items-center justify-between gap-3">
-              <div>
-                <div className="text-xs font-semibold text-[#5B6372]">Featured Today</div>
-                <div className="font-heading font-bold text-sm sm:text-base">Tri-Ply Cookware &amp; Studio Audio</div>
+                  <div className="space-y-3 pt-1">
+                    <div className="flex items-baseline gap-2.5">
+                      <span className="font-heading font-extrabold text-2xl text-[#F59E0B] tabular-nums">
+                        {formatInr(ad.price)}
+                      </span>
+                      {ad.prior30DayPrice && (
+                        <span className="text-xs text-white/65 line-through tabular-nums">
+                          30d low: {formatInr(ad.prior30DayPrice)}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2.5">
+                      <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[#F59E0B] text-[#14213D] font-bold text-xs sm:text-sm">
+                        {ad.ctaText}
+                        <ArrowRight size={15} />
+                      </span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          navigate({ name: 'plp' });
+                        }}
+                        className="px-3 py-2 rounded-[10px] border border-white/25 text-xs font-semibold text-white hover:bg-white/10 cursor-pointer"
+                      >
+                        All Deals
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="sm:col-span-5 relative min-h-[170px] sm:min-h-[220px] bg-[#1E3158]">
+                  <img
+                    src={ad.imageUrl}
+                    alt={ad.title}
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="async"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                  />
+                </div>
               </div>
-              <span className="px-2.5 py-1 rounded-md bg-[#F59E0B] text-[#14213D] text-xs font-extrabold shrink-0">
-                Up to 26% Off
-              </span>
-            </div>
-          </div>
+            );
+          })}
+
+          {HERO_AD_TILES.filter((ad) => ad.slot === 'side').map((ad) => (
+            <button
+              key={ad.id}
+              type="button"
+              onClick={() => {
+                if (ad.target.type === 'pdp') navigate({ name: 'pdp', productSlug: ad.target.productSlug });
+                else if (ad.target.type === 'plp') navigate({ name: 'plp', categorySlug: ad.target.categorySlug });
+                else navigate({ name: 'booking' });
+              }}
+              className="lg:col-span-3 rounded-[12px] bg-white border border-[#E5E1D8] p-4 shadow-[var(--shadow-soft)] hover:border-[#2456E6] hover:shadow-[var(--shadow-elevated)] transition-all flex flex-col justify-between gap-3 text-left cursor-pointer group"
+            >
+              <div className="flex items-start justify-between gap-2 w-full">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#2456E6]">
+                      {ad.tag}
+                    </span>
+                    {ad.isSponsored && (
+                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-[#FAF8F5] border border-[#E5E1D8] text-[#5B6372]">
+                        Sponsored
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="font-heading font-bold text-base text-[#14213D] leading-snug line-clamp-2 group-hover:text-[#2456E6]">
+                    {ad.title}
+                  </h2>
+                  <p className="text-xs text-[#5B6372] line-clamp-1">{ad.subtitle}</p>
+                </div>
+                {ad.discountBadge && (
+                  <Badge tone="offer" className="shrink-0">
+                    {ad.discountBadge}
+                  </Badge>
+                )}
+              </div>
+
+              <div className="flex items-end justify-between gap-3 w-full pt-1">
+                <div>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="font-heading font-extrabold text-lg text-[#14213D] tabular-nums">
+                      {formatInr(ad.price)}
+                    </span>
+                    {ad.prior30DayPrice && (
+                      <span className="text-xs text-[#5B6372] line-through tabular-nums">
+                        {formatInr(ad.prior30DayPrice)}
+                      </span>
+                    )}
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-[#2456E6] mt-1">
+                    {ad.ctaText} <ArrowRight size={13} />
+                  </span>
+                </div>
+
+                <div className="w-20 h-20 rounded-[10px] overflow-hidden bg-[#F3EFE8] border border-[#E5E1D8] shrink-0">
+                  <img
+                    src={ad.imageUrl}
+                    alt={ad.title}
+                    loading="eager"
+                    decoding="async"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none';
+                    }}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                  />
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+
+        {/* Bottom Row: 4 Compact Mini Product / Service Ad Sub-Sections */}
+        <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          {HERO_AD_TILES.filter((ad) => ad.slot === 'mini').map((ad) => (
+            <button
+              key={ad.id}
+              type="button"
+              onClick={() => {
+                if (ad.target.type === 'pdp') navigate({ name: 'pdp', productSlug: ad.target.productSlug });
+                else if (ad.target.type === 'plp') navigate({ name: 'plp', categorySlug: ad.target.categorySlug });
+                else navigate({ name: 'booking' });
+              }}
+              className="rounded-[12px] bg-white border border-[#E5E1D8] p-3 flex items-center gap-3 shadow-[var(--shadow-soft)] hover:border-[#2456E6] hover:shadow-[var(--shadow-elevated)] transition-all text-left cursor-pointer group"
+            >
+              <div className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-[10px] overflow-hidden bg-[#F3EFE8] border border-[#E5E1D8] shrink-0">
+                <img
+                  src={ad.imageUrl}
+                  alt={ad.title}
+                  loading="lazy"
+                  decoding="async"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+              </div>
+
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[10px] font-bold uppercase tracking-wider text-[#2456E6] truncate">
+                    {ad.tag}
+                  </span>
+                  {ad.isSponsored ? (
+                    <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[#FAF8F5] text-[#5B6372] shrink-0">
+                      Ad
+                    </span>
+                  ) : ad.discountBadge ? (
+                    <span className="text-[10px] font-bold text-[#C62828] shrink-0">
+                      {ad.discountBadge}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="font-heading font-bold text-xs sm:text-sm text-[#14213D] truncate group-hover:text-[#2456E6] mt-0.5">
+                  {ad.title}
+                </div>
+                <div className="flex items-baseline gap-1.5 mt-1">
+                  <span className="font-heading font-extrabold text-sm text-[#14213D] tabular-nums">
+                    {ad.pricePrefix ? `${ad.pricePrefix} ` : ''}
+                    {formatInr(ad.price)}
+                  </span>
+                  {ad.prior30DayPrice && (
+                    <span className="text-[11px] text-[#5B6372] line-through tabular-nums">
+                      {formatInr(ad.prior30DayPrice)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </button>
+          ))}
         </div>
       </section>
 
