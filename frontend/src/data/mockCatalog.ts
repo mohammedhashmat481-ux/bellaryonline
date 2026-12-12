@@ -351,6 +351,7 @@ export const PREVIEW_PRODUCTS: Product[] = [
     price: 1999,
     prior30DayLowestPrice: 2699,
     discountPercent: 26,
+    dealEndsAt: new Date(Date.now() + 18 * 3600 * 1000).toISOString(),
     rating: 4.6,
     reviewCount: 205,
     stockQty: 18,

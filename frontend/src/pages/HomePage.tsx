@@ -354,46 +354,56 @@ export const HomePage: React.FC = () => {
 
       {/* 4. Today's Deals & Special Offers */}
       {todaysDeals.length > 0 && (
-        <section className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-[#14213D]">
-                Today&apos;s Deals &amp; Special Offers
-              </h2>
-              <p className="text-sm text-[#5B6372] mt-1">
-                Verified price drops compared to the lowest price in the last 30 days.
-              </p>
-            </div>
-            {dealCountdown && (
-              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] bg-[#C62828]/10 text-[#C62828] font-semibold text-sm tabular-nums">
-                <Clock size={16} />
-                Ends in {dealCountdown}
+        <section className="max-w-[1320px] mx-auto px-4 sm:px-6">
+          <div className="rounded-[16px] bg-gradient-to-br from-white via-[#FFFDF9] to-[#F9F2E3] border border-[#E5DEC9] p-4 sm:p-6 lg:p-7 shadow-[var(--shadow-soft)] space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#C62828] mb-1">
+                  <span className="w-2 h-2 rounded-full bg-[#C62828] animate-pulse" />
+                  Limited-Time Price Drops
+                </span>
+                <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-[#14213D]">
+                  Today&apos;s Deals &amp; Special Offers
+                </h2>
+                <p className="text-sm text-[#5B6372] mt-0.5">
+                  Verified savings compared to the lowest price in the last 30 days.
+                </p>
               </div>
-            )}
-          </div>
-          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-            {todaysDeals.map((product) => (
-              <ProductCard key={product.id} product={product} />
-            ))}
+              {dealCountdown && (
+                <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[10px] bg-[#14213D] text-white font-semibold text-xs sm:text-sm tabular-nums shadow-sm">
+                  <Clock size={15} className="text-[#F59E0B]" />
+                  <span>Ends in</span>
+                  <span className="text-[#F59E0B] font-extrabold">{dealCountdown}</span>
+                </div>
+              )}
+            </div>
+            <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+              {todaysDeals.slice(0, 4).map((product) => (
+                <ProductCard key={product.id} product={product} />
+              ))}
+            </div>
           </div>
         </section>
       )}
 
       {/* 5. Trending Products */}
       <section className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-5">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-end justify-between gap-3">
           <div>
+            <span className="block text-[11px] font-extrabold uppercase tracking-wider text-[#2456E6] mb-1">
+              Popular This Week
+            </span>
             <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-[#14213D]">
               Trending Now
             </h2>
-            <p className="text-sm text-[#5B6372] mt-1">Most viewed and ordered by shoppers this week.</p>
+            <p className="text-sm text-[#5B6372] mt-0.5">Most viewed and ordered by shoppers across India.</p>
           </div>
           <Button variant="ghost" onClick={() => navigate({ name: 'plp' })}>
-            View All
+            View All <ArrowRight size={15} />
           </Button>
         </div>
-        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-          {trending.map((product) => (
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+          {trending.slice(0, 4).map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
@@ -433,9 +443,20 @@ export const HomePage: React.FC = () => {
 
       {/* 7. Best Sellers */}
       <section className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-5">
-        <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-[#14213D]">Best Sellers</h2>
-        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-          {bestSellers.map((product) => (
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <span className="block text-[11px] font-extrabold uppercase tracking-wider text-[#F59E0B] mb-1">
+              Most Loved by Customers
+            </span>
+            <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-[#14213D]">Best Sellers</h2>
+            <p className="text-sm text-[#5B6372] mt-0.5">Top-rated essentials with hundreds of verified reviews.</p>
+          </div>
+          <Button variant="ghost" onClick={() => navigate({ name: 'plp' })}>
+            See All <ArrowRight size={15} />
+          </Button>
+        </div>
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
+          {bestSellers.slice(0, 4).map((product) => (
             <ProductCard key={product.id} product={product} />
           ))}
         </div>
@@ -443,15 +464,21 @@ export const HomePage: React.FC = () => {
 
       {/* 8. Featured Collections & 9. New Arrivals */}
       <section className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-5">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-[#14213D]">
-            Featured &amp; New Arrivals
-          </h2>
+        <div className="flex items-end justify-between gap-3">
+          <div>
+            <span className="block text-[11px] font-extrabold uppercase tracking-wider text-[#137A46] mb-1">
+              Fresh &amp; Curated
+            </span>
+            <h2 className="font-heading font-extrabold text-2xl sm:text-3xl text-[#14213D]">
+              Featured &amp; New Arrivals
+            </h2>
+            <p className="text-sm text-[#5B6372] mt-0.5">Handpicked additions for home, wardrobe and daily care.</p>
+          </div>
           <Button variant="ghost" onClick={() => navigate({ name: 'plp' })}>
-            Browse All
+            Browse All <ArrowRight size={15} />
           </Button>
         </div>
-        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+        <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
           {[...featured, ...newArrivals]
             .filter((p, idx, arr) => arr.findIndex((x) => x.id === p.id) === idx)
             .slice(0, 4)
