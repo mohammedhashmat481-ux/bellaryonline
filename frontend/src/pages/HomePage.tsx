@@ -60,9 +60,13 @@ export const HomePage: React.FC = () => {
   const verifiedReviews = products.flatMap((p) => p.reviews).slice(0, 2);
   const dealCountdown = useCountdown(todaysDeals[0]?.dealEndsAt);
 
-  const spotlightAds = homeAds.filter((a) => a.slot === 'spotlight').slice(0, 1);
-  const sideAds = homeAds.filter((a) => a.slot === 'side').slice(0, 2);
-  const miniAds = homeAds.filter((a) => a.slot === 'mini').slice(0, 4);
+  const spotlightAd = homeAds.find((a) => a.slot === 'spotlight') ?? homeAds[0];
+  const mosaicAds = [
+    ...homeAds.filter((a) => a.slot === 'side'),
+    ...homeAds.filter((a) => a.slot === 'mini'),
+  ]
+    .filter((a) => a.id !== spotlightAd?.id)
+    .slice(0, 4);
 
   const openAd = (ad: HomeAd) => {
     if (ad.linkType === 'product' && ad.linkValue) {
@@ -95,221 +99,187 @@ export const HomePage: React.FC = () => {
 
   return (
     <main className="space-y-7 sm:space-y-9 pt-5 sm:pt-7 pb-10">
-      {/* 1. Featured Product Ads & Offer Sub-Sections (Bento Ad Grid) */}
-      {(spotlightAds.length > 0 || sideAds.length > 0 || miniAds.length > 0) && (
+      {/* 1. 5-Card Editorial Bento Showcase (Vegetables, Sweets, Clothes & Grocery) */}
+      {(spotlightAd || mosaicAds.length > 0) && (
         <section
-          aria-label="Featured product ads and top offers"
-          className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-3"
+          aria-label="Featured collections and top offers"
+          className="max-w-[1320px] mx-auto px-4 sm:px-6"
         >
-          {(spotlightAds.length > 0 || sideAds.length > 0) && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 sm:gap-3.5 items-stretch">
-              {spotlightAds.map((ad) => (
-                <div
-                  key={ad.id}
-                  onClick={() => openAd(ad)}
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      e.preventDefault();
-                      openAd(ad);
-                    }
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4 items-stretch">
+            {/* Left: Full-Bleed Hero Spotlight Card */}
+            {spotlightAd && (
+              <div
+                onClick={() => openAd(spotlightAd)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    openAd(spotlightAd);
+                  }
+                }}
+                className="lg:col-span-5 relative rounded-[18px] overflow-hidden min-h-[240px] sm:min-h-[300px] lg:min-h-[340px] bg-[#0C4A6E] border border-[#BAE6FD]/60 shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-elevated)] transition-all duration-300 cursor-pointer group flex flex-col justify-between"
+              >
+                <img
+                  src={spotlightAd.imageUrl}
+                  alt={spotlightAd.title}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
                   }}
-                  className="md:col-span-2 lg:col-span-6 rounded-[14px] bg-gradient-to-br from-[#F0F9FF] via-[#E0F2FE] to-[#BAE6FD] text-[#0C4A6E] overflow-hidden border border-[#BAE6FD] shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-elevated)] transition-all grid grid-cols-1 sm:grid-cols-12 cursor-pointer group"
-                >
-                  <div className="sm:col-span-7 p-4 sm:p-5 flex flex-col justify-between gap-2.5">
-                    <div className="space-y-1.5">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white text-[#0284C7] text-[10px] font-extrabold tracking-wide shadow-2xs border border-[#BAE6FD]">
-                          <Sparkles size={11} />
-                          {ad.tag}
-                        </span>
-                        {ad.discountBadge && <Badge tone="offer">{ad.discountBadge}</Badge>}
-                      </div>
-                      <h1 className="font-heading font-extrabold text-lg sm:text-xl lg:text-[22px] leading-snug text-[#0C4A6E] group-hover:text-[#0284C7] transition-colors">
-                        {ad.title}
-                      </h1>
-                      {ad.subtitle && (
-                        <p className="text-xs text-[#0C4A6E]/80 leading-relaxed line-clamp-2">{ad.subtitle}</p>
-                      )}
-                    </div>
+                  className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.05] transition-transform duration-700 ease-out"
+                />
+                <div
+                  aria-hidden="true"
+                  className="absolute inset-0 bg-gradient-to-t from-[#092C44]/95 via-[#092C44]/45 to-[#092C44]/15"
+                />
 
-                    <div className="space-y-2 pt-0.5">
-                      {ad.price !== null && (
-                        <div className="flex items-baseline gap-2">
-                          <span className="font-heading font-extrabold text-xl sm:text-2xl text-[#0C4A6E] tabular-nums">
-                            {ad.pricePrefix ? `${ad.pricePrefix} ` : ''}
-                            {formatInr(ad.price)}
-                          </span>
-                          {ad.compareAtPrice && ad.compareAtPrice > ad.price && (
-                            <span className="text-xs text-[#0C4A6E]/60 line-through tabular-nums">
-                              30d low: {formatInr(ad.compareAtPrice)}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[9px] bg-[#0284C7] group-hover:bg-[#0369A1] text-white font-bold text-xs shadow-sm transition-colors">
-                          {ad.ctaText}
-                          <ArrowRight size={14} />
-                        </span>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            navigate({ name: 'plp' });
-                          }}
-                          className="px-3 py-2 rounded-[9px] bg-white/90 border border-[#BAE6FD] text-xs font-bold text-[#0C4A6E] hover:bg-white cursor-pointer"
-                        >
-                          All Deals
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="sm:col-span-5 relative min-h-[160px] sm:min-h-[195px] bg-[#E0F2FE] overflow-hidden">
-                    <img
-                      src={ad.imageUrl}
-                      alt={ad.title}
-                      loading="eager"
-                      fetchPriority="high"
-                      decoding="async"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                      className="w-full h-full object-cover group-hover:scale-[1.05] transition-transform duration-500"
-                    />
-                  </div>
+                {/* Top Floating Badges */}
+                <div className="relative z-10 p-4 sm:p-5 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/95 backdrop-blur-md text-[#0284C7] text-[11px] font-extrabold tracking-wide shadow-sm">
+                    <Sparkles size={12} />
+                    {spotlightAd.tag}
+                  </span>
+                  {spotlightAd.discountBadge && (
+                    <span className="px-2.5 py-1 rounded-full bg-[#C62828] text-white text-[11px] font-extrabold shadow-sm">
+                      {spotlightAd.discountBadge}
+                    </span>
+                  )}
                 </div>
-              ))}
 
-              {sideAds.map((ad) => (
-                <button
-                  key={ad.id}
-                  type="button"
-                  onClick={() => openAd(ad)}
-                  className="lg:col-span-3 rounded-[14px] bg-white border border-[#E5E1D8] overflow-hidden shadow-[var(--shadow-soft)] hover:border-[#0284C7] hover:shadow-[var(--shadow-elevated)] hover:-translate-y-0.5 transition-all flex flex-col justify-between text-left cursor-pointer group"
-                >
-                  <div className="relative h-28 sm:h-32 w-full bg-[#F0F9FF] overflow-hidden shrink-0">
-                    <img
-                      src={ad.imageUrl}
-                      alt={ad.title}
-                      loading="eager"
-                      decoding="async"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                      className="w-full h-full object-cover group-hover:scale-[1.05] transition-transform duration-500"
-                    />
-                    <div className="absolute top-2 left-2 flex items-center gap-1">
-                      <span className="px-2 py-0.5 rounded-full bg-white/95 text-[#0284C7] text-[10px] font-extrabold uppercase tracking-wider shadow-2xs">
-                        {ad.tag}
-                      </span>
-                      {ad.isSponsored && (
-                        <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-white/90 text-[#5B6372]">
-                          Sponsored
-                        </span>
-                      )}
-                    </div>
-                    {ad.discountBadge && (
-                      <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-[#C62828] text-white text-[10px] font-extrabold shadow-2xs">
-                        {ad.discountBadge}
-                      </span>
+                {/* Bottom Content Overlay */}
+                <div className="relative z-10 p-4 sm:p-6 space-y-3">
+                  <div className="space-y-1">
+                    <h1 className="font-heading font-extrabold text-xl sm:text-2xl lg:text-[26px] leading-tight text-white drop-shadow-xs">
+                      {spotlightAd.title}
+                    </h1>
+                    {spotlightAd.subtitle && (
+                      <p className="text-xs sm:text-[13px] text-white/85 line-clamp-2 leading-relaxed">
+                        {spotlightAd.subtitle}
+                      </p>
                     )}
                   </div>
 
-                  <div className="p-3 flex-1 flex flex-col justify-between gap-2 w-full">
-                    <div>
-                      <h2 className="font-heading font-bold text-sm text-[#14213D] leading-snug line-clamp-1 group-hover:text-[#0284C7]">
-                        {ad.title}
-                      </h2>
-                      {ad.subtitle && (
-                        <p className="text-[11px] text-[#5B6372] line-clamp-1 mt-0.5">{ad.subtitle}</p>
-                      )}
-                    </div>
-
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#F0ECE3] w-full">
-                      {ad.price !== null && (
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="font-heading font-extrabold text-base text-[#0C4A6E] tabular-nums">
-                            {ad.pricePrefix ? `${ad.pricePrefix} ` : ''}
-                            {formatInr(ad.price)}
-                          </span>
-                          {ad.compareAtPrice && ad.compareAtPrice > ad.price && (
-                            <span className="text-[11px] text-[#5B6372] line-through tabular-nums">
-                              {formatInr(ad.compareAtPrice)}
-                            </span>
-                          )}
-                        </div>
-                      )}
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F0F9FF] text-[11px] font-bold text-[#0284C7] group-hover:bg-[#0284C7] group-hover:text-white transition-colors shrink-0">
-                        {ad.ctaText} <ArrowRight size={11} />
-                      </span>
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-
-          {miniAds.length > 0 && (
-            <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3">
-              {miniAds.map((ad) => (
-                <button
-                  key={ad.id}
-                  type="button"
-                  onClick={() => openAd(ad)}
-                  className="rounded-[14px] bg-white border border-[#E5E1D8] p-3 flex items-center gap-3 shadow-[var(--shadow-soft)] hover:border-[#0284C7] hover:bg-[#F0F9FF]/40 hover:shadow-[var(--shadow-elevated)] transition-all text-left cursor-pointer group"
-                >
-                  <div className="w-16 h-16 sm:w-[72px] sm:h-[72px] rounded-[10px] overflow-hidden bg-[#F0F9FF] border border-[#E0F2FE] shrink-0">
-                    <img
-                      src={ad.imageUrl}
-                      alt={ad.title}
-                      loading="lazy"
-                      decoding="async"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none';
-                      }}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                    />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#2456E6] truncate">
-                        {ad.tag}
-                      </span>
-                      {ad.isSponsored ? (
-                        <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-[#FAF8F5] text-[#5B6372] shrink-0">
-                          Ad
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    {spotlightAd.price !== null && (
+                      <div className="flex items-baseline gap-2">
+                        <span className="font-heading font-extrabold text-2xl sm:text-[28px] text-white tabular-nums">
+                          {spotlightAd.pricePrefix ? `${spotlightAd.pricePrefix} ` : ''}
+                          {formatInr(spotlightAd.price)}
                         </span>
-                      ) : ad.discountBadge ? (
-                        <span className="text-[10px] font-bold text-[#C62828] shrink-0">
-                          {ad.discountBadge}
-                        </span>
-                      ) : null}
-                    </div>
-                    <div className="font-heading font-bold text-xs sm:text-sm text-[#14213D] truncate group-hover:text-[#2456E6] mt-0.5">
-                      {ad.title}
-                    </div>
-                    {ad.price !== null && (
-                      <div className="flex items-baseline gap-1.5 mt-1">
-                        <span className="font-heading font-extrabold text-sm text-[#14213D] tabular-nums">
-                          {ad.pricePrefix ? `${ad.pricePrefix} ` : ''}
-                          {formatInr(ad.price)}
-                        </span>
-                        {ad.compareAtPrice && ad.compareAtPrice > ad.price && (
-                          <span className="text-[11px] text-[#5B6372] line-through tabular-nums">
-                            {formatInr(ad.compareAtPrice)}
+                        {spotlightAd.compareAtPrice && spotlightAd.compareAtPrice > spotlightAd.price && (
+                          <span className="text-xs text-white/65 line-through tabular-nums">
+                            {formatInr(spotlightAd.compareAtPrice)}
                           </span>
                         )}
                       </div>
                     )}
+                    <span className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-[#38BDF8] to-[#0284C7] group-hover:from-[#0EA5E9] group-hover:to-[#0369A1] text-white font-bold text-xs sm:text-sm shadow-md transition-all">
+                      {spotlightAd.ctaText}
+                      <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+                    </span>
                   </div>
-                </button>
-              ))}
-            </div>
-          )}
+                </div>
+              </div>
+            )}
+
+            {/* Right: 2x2 Visual Mosaic (4 Cards on BOTH Phone & Desktop) */}
+            {mosaicAds.length > 0 && (
+              <div className="lg:col-span-7 grid grid-cols-2 gap-2.5 sm:gap-3.5">
+                {mosaicAds.map((ad) => {
+                  const cardTheme = getCategoryTheme(
+                    ad.linkType === 'category' ? ad.linkValue : undefined
+                  );
+                  return (
+                    <button
+                      key={ad.id}
+                      type="button"
+                      onClick={() => openAd(ad)}
+                      style={{
+                        borderColor: cardTheme.border,
+                        backgroundColor: cardTheme.bg,
+                      }}
+                      className="relative rounded-[16px] overflow-hidden border shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-elevated)] hover:-translate-y-0.5 transition-all duration-300 flex flex-col justify-between text-left cursor-pointer group min-h-[158px] sm:min-h-[164px]"
+                    >
+                      {/* Top Image */}
+                      <div className="relative h-24 sm:h-28 w-full overflow-hidden bg-white/60 shrink-0">
+                        <img
+                          src={ad.imageUrl}
+                          alt={ad.title}
+                          loading="eager"
+                          decoding="async"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                          className="w-full h-full object-cover group-hover:scale-[1.06] transition-transform duration-500"
+                        />
+                        <div className="absolute top-2 left-2 flex items-center gap-1">
+                          <span
+                            style={{ color: cardTheme.text }}
+                            className="px-2 py-0.5 rounded-full bg-white/95 backdrop-blur-sm text-[9.5px] sm:text-[10px] font-extrabold uppercase tracking-wider shadow-2xs"
+                          >
+                            {ad.tag}
+                          </span>
+                        </div>
+                        {ad.discountBadge && (
+                          <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-[#C62828] text-white text-[9.5px] sm:text-[10px] font-extrabold shadow-2xs">
+                            {ad.discountBadge}
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Card Body */}
+                      <div className="p-2.5 sm:p-3 flex-1 flex flex-col justify-between gap-1.5 w-full">
+                        <div>
+                          <h2
+                            style={{ color: cardTheme.text }}
+                            className="font-heading font-bold text-xs sm:text-sm leading-snug line-clamp-1"
+                          >
+                            {ad.title}
+                          </h2>
+                          {ad.subtitle && (
+                            <p className="text-[10.5px] sm:text-[11px] text-[#4B5563] line-clamp-1 mt-0.5">
+                              {ad.subtitle}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="flex items-center justify-between gap-1.5 pt-1 border-t border-black/5 w-full">
+                          {ad.price !== null ? (
+                            <div className="flex items-baseline gap-1">
+                              <span
+                                style={{ color: cardTheme.text }}
+                                className="font-heading font-extrabold text-sm sm:text-base tabular-nums"
+                              >
+                                {ad.pricePrefix ? `${ad.pricePrefix} ` : ''}
+                                {formatInr(ad.price)}
+                              </span>
+                              {ad.compareAtPrice && ad.compareAtPrice > ad.price && (
+                                <span className="text-[10px] text-[#64748B] line-through tabular-nums">
+                                  {formatInr(ad.compareAtPrice)}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span />
+                          )}
+                          <span
+                            style={{ backgroundColor: cardTheme.bgStrong, color: cardTheme.text }}
+                            className="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-bold group-hover:opacity-90 transition-opacity shrink-0"
+                          >
+                            <span className="hidden min-[400px]:inline">{ad.ctaText}</span>
+                            <ArrowRight size={11} />
+                          </span>
+                        </div>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </section>
       )}
 

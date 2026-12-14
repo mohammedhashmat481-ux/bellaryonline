@@ -709,9 +709,15 @@ async function main() {
     });
   }
 
-  // Home Ads (only insert if none exist so admin edits aren't clobbered)
+  // Home Ads (upgrade legacy default ads automatically, while preserving custom admin edits)
   const existingAdsCount = await prisma.homeAd.count();
-  if (existingAdsCount === 0) {
+  const hasLegacyHeadphoneAd = await prisma.homeAd.findFirst({
+    where: { slot: 'spotlight', title: 'Studio Quiet ANC Headphones' },
+  });
+  if (existingAdsCount === 0 || hasLegacyHeadphoneAd) {
+    if (hasLegacyHeadphoneAd) {
+      await prisma.homeAd.deleteMany();
+    }
     await prisma.homeAd.createMany({
       data: DEMO_HOME_ADS,
     });
