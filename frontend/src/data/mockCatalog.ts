@@ -120,7 +120,7 @@ export const PREVIEW_PRODUCTS: Product[] = [
     ],
     faqs: [
       { q: 'Does it work with both Android and iPhone?', a: 'Yes, it connects via Bluetooth 5.3 to any Android phone, iPhone, iPad or laptop, and also includes a 3.5mm AUX cable.' },
-      { q: 'How do I claim warranty?', a: 'Keep your Bellary Online invoice. Contact our support team or the brand service desk within 1 year.' },
+      { q: 'How do I claim warranty?', a: 'Keep your BellaryNow invoice. Contact our support team or the brand service desk within 1 year.' },
     ],
     reviews: [
       {

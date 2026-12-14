@@ -98,7 +98,7 @@ export function mapProductDto(
     slug: product.slug,
     sku: product.sku,
     name: product.name,
-    brand: product.brand || 'Bellary Online',
+    brand: product.brand || 'BellaryNow',
     categorySlug: product.category?.slug || 'general',
     categoryName: product.category?.name || 'General',
     shortSummary: product.shortSummary || '',

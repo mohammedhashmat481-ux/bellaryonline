@@ -2,6 +2,7 @@ import React from 'react';
 import { MessageCircle, ShieldCheck, Truck } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useCatalog } from '../../context/CatalogContext';
+import { BrandLogo } from '../brand/BrandLogo';
 
 export const Footer: React.FC = () => {
   const { route, navigate, showToast } = useStore();
@@ -23,14 +24,7 @@ export const Footer: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-white/15">
             {/* Brand Column */}
             <div className="space-y-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-[10px] bg-[#F59E0B] text-[#14213D] flex items-center justify-center font-heading font-extrabold text-base">
-                  BO
-                </div>
-                <span className="font-heading font-extrabold text-lg">
-                  {settings.storeName || 'Bellary Online'}
-                </span>
-              </div>
+              <BrandLogo size="md" tone="dark" />
               <p className="text-sm text-white/75 leading-relaxed">
                 A clear, trustworthy multi-category store built for first-time and everyday Indian shoppers.
               </p>
@@ -144,7 +138,7 @@ export const Footer: React.FC = () => {
           </div>
 
           <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-white/65">
-            <span>© {new Date().getFullYear()} {settings.storeName || 'Bellary Online'}.</span>
+            <span>© {new Date().getFullYear()} BellaryNow.</span>
             <span>Built on Node.js + Express + React + TypeScript + PostgreSQL</span>
           </div>
         </div>

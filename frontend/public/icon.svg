@@ -1,4 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <rect width="128" height="128" rx="28" fill="#14213D"/>
-  <text x="64" y="82" text-anchor="middle" font-family="system-ui, sans-serif" font-weight="800" font-size="54" fill="#F59E0B">BO</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="bg" x1="6" y1="2" x2="42" y2="46" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#7DD3FC"/>
+      <stop offset="0.45" stop-color="#0EA5E9"/>
+      <stop offset="1" stop-color="#0369A1"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="24" y1="0" x2="24" y2="24" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFFFFF" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="18" y1="19" x2="31" y2="35" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0EA5E9"/>
+      <stop offset="1" stop-color="#075985"/>
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="46" height="46" rx="14" fill="url(#bg)"/>
+  <path d="M1 15C1 7.3 7.3 1 15 1h18c7.7 0 14 6.3 14 14v3C35 24 13 24 1 18z" fill="url(#gloss)"/>
+  <path d="M18.5 16v-1.6a5.5 5.5 0 0 1 11 0V16" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+  <rect x="11.5" y="15.5" width="25" height="22.5" rx="6.5" fill="#FFFFFF"/>
+  <path transform="translate(-0.85 0)" fill-rule="evenodd" fill="url(#ink)" d="M19 19.5h6.2c3 0 4.9 1.6 4.9 4 0 1.5-.8 2.6-2 3.1 1.6.5 2.6 1.8 2.6 3.5 0 2.6-2 4.4-5.2 4.4H19Z M22.6 22.3v3.6H25c1.2 0 1.9-.7 1.9-1.8s-.7-1.8-1.9-1.8Z M22.6 28.4v4h2.8c1.3 0 2.1-.7 2.1-2s-.8-2-2.1-2Z"/>
+  <circle cx="40" cy="8" r="4" fill="#F59E0B" stroke="#FFFFFF" stroke-width="1.6"/>
 </svg>

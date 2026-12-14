@@ -57,7 +57,7 @@ export const AdminProductPreview: React.FC<{
 
       <div className="p-4 space-y-2">
         <div className="text-[11px] font-bold uppercase tracking-wider text-[#2456E6]">
-          {brand || 'Bellary Online'}
+          {brand || 'BellaryNow'}
         </div>
         <div className="font-heading font-bold text-sm text-[#14213D] line-clamp-2 min-h-[2.5rem]">
           {name || 'Product Title Preview'}

@@ -19,6 +19,7 @@ import {
 import { useStore } from '../context/StoreContext';
 import { useCatalog } from '../context/CatalogContext';
 import { Product } from '../types/store';
+import { getCategoryTheme } from '../utils/categoryTheme';
 import {
   Badge,
   Button,
@@ -136,12 +137,22 @@ export const ProductDetailsPage: React.FC<{ productSlug: string }> = ({ productS
           Home
         </button>
         <ChevronRight size={14} />
-        <button
-          onClick={() => navigate({ name: 'plp', categorySlug: product.categorySlug })}
-          className="hover:text-[#2456E6] cursor-pointer"
-        >
-          {product.categoryName}
-        </button>
+        {(() => {
+          const catTheme = getCategoryTheme(product.categorySlug);
+          return (
+            <button
+              onClick={() => navigate({ name: 'plp', categorySlug: product.categorySlug })}
+              style={{
+                backgroundColor: catTheme.bgStrong,
+                borderColor: catTheme.border,
+                color: catTheme.text,
+              }}
+              className="px-2.5 py-0.5 rounded-full border font-semibold transition-colors duration-200 hover:opacity-90 cursor-pointer"
+            >
+              {product.categoryName}
+            </button>
+          );
+        })()}
         <ChevronRight size={14} />
         <span className="font-semibold text-[#14213D] truncate max-w-[260px] sm:max-w-md">{product.name}</span>
       </nav>

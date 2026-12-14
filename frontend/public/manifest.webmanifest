@@ -1,6 +1,6 @@
 {
-  "name": "Bellary Online",
-  "short_name": "BellaryOnline",
+  "name": "BellaryNow",
+  "short_name": "BellaryNow",
   "description": "Trusted multi-category ecommerce store & service booking for Bellary and across India.",
   "start_url": "/",
   "display": "standalone",

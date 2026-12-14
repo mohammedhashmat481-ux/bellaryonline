@@ -3,6 +3,7 @@ import { Eye, EyeOff, Lock } from 'lucide-react';
 import { apiPost, ApiError, setAdminToken } from '../../lib/api';
 import { navigateAdmin } from '../adminRouter';
 import { AdminUser, Field, TextInput } from '../components/AdminUI';
+import { BrandMark, BrandWordmark } from '../../components/brand/BrandLogo';
 
 export const AdminLoginPage: React.FC<{
   onLoginSuccess: (user: AdminUser) => void;
@@ -41,12 +42,13 @@ export const AdminLoginPage: React.FC<{
     <div className="min-h-screen bg-[#FAF8F5] flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-[14px] border border-[#E5E1D8] p-6 sm:p-8 shadow-[var(--shadow-elevated)] space-y-6">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-[10px] bg-[#14213D] text-[#F59E0B] font-heading font-extrabold text-lg flex items-center justify-center">
-            BO
-          </div>
+          <BrandMark size="lg" />
           <div>
-            <h1 className="font-heading font-extrabold text-xl text-[#14213D]">Bellary Online Admin</h1>
-            <p className="text-xs text-[#5B6372]">Sign in to manage products, delivery, and orders</p>
+            <h1 className="flex items-baseline gap-2">
+              <BrandWordmark size="md" />
+              <span className="text-sm font-bold text-[#64748B]">Admin</span>
+            </h1>
+            <p className="text-xs text-[#5B6372] mt-1">Sign in to manage products, delivery, and orders</p>
           </div>
         </div>
 

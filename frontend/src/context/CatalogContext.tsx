@@ -9,7 +9,7 @@ import {
 import { Category, HomeAd, OfferBanner, Product, PublicSettings } from '../types/store';
 
 export const DEFAULT_PUBLIC_SETTINGS: PublicSettings = {
-  storeName: 'Bellary Online',
+  storeName: 'BellaryNow',
   announcement: 'Free delivery above ₹499 in Ballari & Vijayanagara • 100% Genuine Products',
   phone: '',
   whatsapp: '',

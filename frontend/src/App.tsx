@@ -3,6 +3,7 @@ import { WifiOff } from 'lucide-react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import { CatalogProvider, useCatalog } from './context/CatalogContext';
 import { Header } from './components/layout/Header';
+import { CategoryShortcutBar } from './components/layout/CategoryShortcutBar';
 import { Footer } from './components/layout/Footer';
 import { QuickViewModal } from './components/product/QuickViewModal';
 import { Button } from './components/ui/DesignPrimitives';
@@ -81,6 +82,11 @@ const AppShell: React.FC = () => {
       )}
 
       <Header />
+      {(route.name === 'home' || route.name === 'plp') && (
+        <CategoryShortcutBar
+          activeSlug={route.name === 'plp' ? route.categorySlug : undefined}
+        />
+      )}
 
       <div className="flex-1 min-w-0">
         <Suspense fallback={<PageSkeleton />}>

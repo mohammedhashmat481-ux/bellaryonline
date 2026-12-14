@@ -28,7 +28,7 @@ export interface StoreSettingsMap {
 }
 
 export const DEFAULT_STORE_SETTINGS: StoreSettingsMap = {
-  storeName: 'Bellary Online',
+  storeName: 'BellaryNow',
   announcement: 'Free delivery above ₹499 in Ballari & Vijayanagara • 100% Genuine Products',
   phone: '',
   whatsapp: '',

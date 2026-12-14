@@ -15,6 +15,7 @@ import { useCatalog } from '../context/CatalogContext';
 import { HomeAd } from '../types/store';
 import { Badge, Button, formatInr, SafeImage } from '../components/ui/DesignPrimitives';
 import { ProductCard } from '../components/product/ProductCard';
+import { getCategoryTheme } from '../utils/categoryTheme';
 
 function useCountdown(targetIso?: string) {
   const [remaining, setRemaining] = useState('');
@@ -93,53 +94,15 @@ export const HomePage: React.FC = () => {
   };
 
   return (
-    <main className="space-y-12 sm:space-y-16 pb-10">
-      {/* 1. Category Shortcuts */}
-      {categories.length > 0 && (
-        <section aria-label="Category shortcuts" className="bg-white border-b border-[#E5E1D8]">
-          <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-4">
-            <div className="flex items-start gap-4 sm:gap-6 overflow-x-auto no-scrollbar">
-              {categories.map((cat) => (
-                <button
-                  key={cat.id}
-                  onClick={() => navigate({ name: 'plp', categorySlug: cat.slug })}
-                  className="flex flex-col items-center gap-2 shrink-0 w-20 sm:w-24 group cursor-pointer"
-                >
-                  <div className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-[15%] overflow-hidden border-2 border-[#E5E1D8] group-hover:border-[#2456E6] transition-colors bg-[#F3EFE8] flex items-center justify-center">
-                    <span className="font-heading font-extrabold text-lg text-[#14213D]/40" aria-hidden="true">
-                      {cat.name.charAt(0)}
-                    </span>
-                    {cat.imageUrl && (
-                      <img
-                        src={cat.imageUrl}
-                        alt={cat.name}
-                        loading="lazy"
-                        decoding="async"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                        }}
-                        className="absolute inset-0 w-full h-full object-cover"
-                      />
-                    )}
-                  </div>
-                  <span className="text-xs sm:text-[13px] font-semibold text-[#14213D] text-center leading-tight line-clamp-2 min-h-[2.2rem] group-hover:text-[#0284C7]">
-                    {cat.name}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* 2. Featured Product Ads & Offer Sub-Sections (Bento Ad Grid) */}
+    <main className="space-y-7 sm:space-y-9 pt-5 sm:pt-7 pb-10">
+      {/* 1. Featured Product Ads & Offer Sub-Sections (Bento Ad Grid) */}
       {(spotlightAds.length > 0 || sideAds.length > 0 || miniAds.length > 0) && (
         <section
           aria-label="Featured product ads and top offers"
-          className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-3.5 sm:space-y-4"
+          className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-3"
         >
           {(spotlightAds.length > 0 || sideAds.length > 0) && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3.5 sm:gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 sm:gap-3.5 items-stretch">
               {spotlightAds.map((ad) => (
                 <div
                   key={ad.id}
@@ -152,43 +115,43 @@ export const HomePage: React.FC = () => {
                       openAd(ad);
                     }
                   }}
-                  className="md:col-span-2 lg:col-span-6 rounded-[16px] bg-gradient-to-br from-[#F0F9FF] via-[#E0F2FE] to-[#BAE6FD] text-[#0C4A6E] overflow-hidden border border-[#BAE6FD] shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-elevated)] transition-all grid grid-cols-1 sm:grid-cols-12 cursor-pointer group"
+                  className="md:col-span-2 lg:col-span-6 rounded-[14px] bg-gradient-to-br from-[#F0F9FF] via-[#E0F2FE] to-[#BAE6FD] text-[#0C4A6E] overflow-hidden border border-[#BAE6FD] shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-elevated)] transition-all grid grid-cols-1 sm:grid-cols-12 cursor-pointer group"
                 >
-                  <div className="sm:col-span-7 p-5 sm:p-7 flex flex-col justify-between gap-4">
-                    <div className="space-y-2.5">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white text-[#0284C7] text-[11px] font-extrabold tracking-wide shadow-2xs border border-[#BAE6FD]">
-                          <Sparkles size={12} />
+                  <div className="sm:col-span-7 p-4 sm:p-5 flex flex-col justify-between gap-2.5">
+                    <div className="space-y-1.5">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white text-[#0284C7] text-[10px] font-extrabold tracking-wide shadow-2xs border border-[#BAE6FD]">
+                          <Sparkles size={11} />
                           {ad.tag}
                         </span>
                         {ad.discountBadge && <Badge tone="offer">{ad.discountBadge}</Badge>}
                       </div>
-                      <h1 className="font-heading font-extrabold text-xl sm:text-2xl lg:text-[26px] leading-snug text-[#0C4A6E] group-hover:text-[#0284C7] transition-colors">
+                      <h1 className="font-heading font-extrabold text-lg sm:text-xl lg:text-[22px] leading-snug text-[#0C4A6E] group-hover:text-[#0284C7] transition-colors">
                         {ad.title}
                       </h1>
                       {ad.subtitle && (
-                        <p className="text-xs sm:text-sm text-[#0C4A6E]/80 leading-relaxed">{ad.subtitle}</p>
+                        <p className="text-xs text-[#0C4A6E]/80 leading-relaxed line-clamp-2">{ad.subtitle}</p>
                       )}
                     </div>
 
-                    <div className="space-y-3 pt-1">
+                    <div className="space-y-2 pt-0.5">
                       {ad.price !== null && (
-                        <div className="flex items-baseline gap-2.5">
-                          <span className="font-heading font-extrabold text-2xl sm:text-3xl text-[#0C4A6E] tabular-nums">
+                        <div className="flex items-baseline gap-2">
+                          <span className="font-heading font-extrabold text-xl sm:text-2xl text-[#0C4A6E] tabular-nums">
                             {ad.pricePrefix ? `${ad.pricePrefix} ` : ''}
                             {formatInr(ad.price)}
                           </span>
                           {ad.compareAtPrice && ad.compareAtPrice > ad.price && (
-                            <span className="text-xs sm:text-sm text-[#0C4A6E]/60 line-through tabular-nums">
+                            <span className="text-xs text-[#0C4A6E]/60 line-through tabular-nums">
                               30d low: {formatInr(ad.compareAtPrice)}
                             </span>
                           )}
                         </div>
                       )}
-                      <div className="flex flex-wrap items-center gap-2.5">
-                        <span className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-[10px] bg-[#0284C7] group-hover:bg-[#0369A1] text-white font-bold text-xs sm:text-sm shadow-sm transition-colors">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[9px] bg-[#0284C7] group-hover:bg-[#0369A1] text-white font-bold text-xs shadow-sm transition-colors">
                           {ad.ctaText}
-                          <ArrowRight size={15} />
+                          <ArrowRight size={14} />
                         </span>
                         <button
                           type="button"
@@ -196,7 +159,7 @@ export const HomePage: React.FC = () => {
                             e.stopPropagation();
                             navigate({ name: 'plp' });
                           }}
-                          className="px-3.5 py-2.5 rounded-[10px] bg-white/90 border border-[#BAE6FD] text-xs font-bold text-[#0C4A6E] hover:bg-white cursor-pointer"
+                          className="px-3 py-2 rounded-[9px] bg-white/90 border border-[#BAE6FD] text-xs font-bold text-[#0C4A6E] hover:bg-white cursor-pointer"
                         >
                           All Deals
                         </button>
@@ -204,7 +167,7 @@ export const HomePage: React.FC = () => {
                     </div>
                   </div>
 
-                  <div className="sm:col-span-5 relative min-h-[190px] sm:min-h-[240px] bg-[#E0F2FE] overflow-hidden">
+                  <div className="sm:col-span-5 relative min-h-[160px] sm:min-h-[195px] bg-[#E0F2FE] overflow-hidden">
                     <img
                       src={ad.imageUrl}
                       alt={ad.title}
@@ -225,9 +188,9 @@ export const HomePage: React.FC = () => {
                   key={ad.id}
                   type="button"
                   onClick={() => openAd(ad)}
-                  className="lg:col-span-3 rounded-[16px] bg-white border border-[#E5E1D8] overflow-hidden shadow-[var(--shadow-soft)] hover:border-[#0284C7] hover:shadow-[var(--shadow-elevated)] hover:-translate-y-0.5 transition-all flex flex-col justify-between text-left cursor-pointer group"
+                  className="lg:col-span-3 rounded-[14px] bg-white border border-[#E5E1D8] overflow-hidden shadow-[var(--shadow-soft)] hover:border-[#0284C7] hover:shadow-[var(--shadow-elevated)] hover:-translate-y-0.5 transition-all flex flex-col justify-between text-left cursor-pointer group"
                 >
-                  <div className="relative h-32 w-full bg-[#F0F9FF] overflow-hidden">
+                  <div className="relative h-28 sm:h-32 w-full bg-[#F0F9FF] overflow-hidden shrink-0">
                     <img
                       src={ad.imageUrl}
                       alt={ad.title}
@@ -238,8 +201,8 @@ export const HomePage: React.FC = () => {
                       }}
                       className="w-full h-full object-cover group-hover:scale-[1.05] transition-transform duration-500"
                     />
-                    <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                      <span className="px-2.5 py-0.5 rounded-full bg-white/95 text-[#0284C7] text-[10px] font-extrabold uppercase tracking-wider shadow-2xs">
+                    <div className="absolute top-2 left-2 flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded-full bg-white/95 text-[#0284C7] text-[10px] font-extrabold uppercase tracking-wider shadow-2xs">
                         {ad.tag}
                       </span>
                       {ad.isSponsored && (
@@ -249,38 +212,38 @@ export const HomePage: React.FC = () => {
                       )}
                     </div>
                     {ad.discountBadge && (
-                      <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-full bg-[#C62828] text-white text-[10px] font-extrabold shadow-2xs">
+                      <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full bg-[#C62828] text-white text-[10px] font-extrabold shadow-2xs">
                         {ad.discountBadge}
                       </span>
                     )}
                   </div>
 
-                  <div className="p-4 flex-1 flex flex-col justify-between gap-2.5 w-full">
+                  <div className="p-3 flex-1 flex flex-col justify-between gap-2 w-full">
                     <div>
-                      <h2 className="font-heading font-bold text-sm sm:text-base text-[#14213D] leading-snug line-clamp-2 group-hover:text-[#0284C7]">
+                      <h2 className="font-heading font-bold text-sm text-[#14213D] leading-snug line-clamp-1 group-hover:text-[#0284C7]">
                         {ad.title}
                       </h2>
                       {ad.subtitle && (
-                        <p className="text-xs text-[#5B6372] line-clamp-1 mt-0.5">{ad.subtitle}</p>
+                        <p className="text-[11px] text-[#5B6372] line-clamp-1 mt-0.5">{ad.subtitle}</p>
                       )}
                     </div>
 
                     <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#F0ECE3] w-full">
                       {ad.price !== null && (
                         <div className="flex items-baseline gap-1.5">
-                          <span className="font-heading font-extrabold text-lg text-[#0C4A6E] tabular-nums">
+                          <span className="font-heading font-extrabold text-base text-[#0C4A6E] tabular-nums">
                             {ad.pricePrefix ? `${ad.pricePrefix} ` : ''}
                             {formatInr(ad.price)}
                           </span>
                           {ad.compareAtPrice && ad.compareAtPrice > ad.price && (
-                            <span className="text-xs text-[#5B6372] line-through tabular-nums">
+                            <span className="text-[11px] text-[#5B6372] line-through tabular-nums">
                               {formatInr(ad.compareAtPrice)}
                             </span>
                           )}
                         </div>
                       )}
-                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F0F9FF] text-xs font-bold text-[#0284C7] group-hover:bg-[#0284C7] group-hover:text-white transition-colors shrink-0">
-                        {ad.ctaText} <ArrowRight size={12} />
+                      <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#F0F9FF] text-[11px] font-bold text-[#0284C7] group-hover:bg-[#0284C7] group-hover:text-white transition-colors shrink-0">
+                        {ad.ctaText} <ArrowRight size={11} />
                       </span>
                     </div>
                   </div>
@@ -290,7 +253,7 @@ export const HomePage: React.FC = () => {
           )}
 
           {miniAds.length > 0 && (
-            <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-4 gap-3">
               {miniAds.map((ad) => (
                 <button
                   key={ad.id}
@@ -454,27 +417,47 @@ export const HomePage: React.FC = () => {
             </h2>
             <p className="text-sm text-[#5B6372] mt-1">Browse clearly organised departments.</p>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4">
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => navigate({ name: 'plp', categorySlug: cat.slug })}
-                className="group bg-white rounded-[12px] border border-[#E5E1D8] overflow-hidden shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-elevated)] transition-all text-left flex flex-col cursor-pointer"
-              >
-                <SafeImage src={cat.imageUrl} alt={cat.name} aspectRatio="1:1" />
-                <div className="p-3.5 flex-1 flex flex-col justify-between">
-                  <div>
-                    <div className="font-heading font-bold text-sm text-[#14213D] group-hover:text-[#2456E6]">
-                      {cat.name}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+            {categories.map((cat) => {
+              const theme = getCategoryTheme(cat.slug);
+              return (
+                <button
+                  key={cat.id}
+                  onClick={() => navigate({ name: 'plp', categorySlug: cat.slug })}
+                  style={
+                    {
+                      '--cat-bg': theme.bg,
+                      '--cat-bg-strong': theme.bgStrong,
+                      '--cat-border': theme.border,
+                      '--cat-border-active': theme.borderActive,
+                      '--cat-text': theme.text,
+                      '--cat-icon': theme.icon,
+                    } as React.CSSProperties
+                  }
+                  className="group rounded-[14px] border overflow-hidden shadow-[var(--shadow-soft)] hover:shadow-[var(--shadow-elevated)] hover:-translate-y-0.5 transition-all duration-300 text-left flex flex-col cursor-pointer bg-[var(--cat-bg)] border-[var(--cat-border)] hover:bg-[var(--cat-bg-strong)] hover:border-[var(--cat-border-active)]"
+                >
+                  <SafeImage src={cat.imageUrl} alt={cat.name} aspectRatio="1:1" />
+                  <div className="p-3.5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: theme.dot }}
+                          aria-hidden="true"
+                        />
+                        <div className="font-heading font-bold text-sm text-[var(--cat-text)]">
+                          {cat.name}
+                        </div>
+                      </div>
+                      <div className="text-xs text-[#4B5563] mt-1 line-clamp-2">{cat.tagline}</div>
                     </div>
-                    <div className="text-xs text-[#5B6372] mt-1 line-clamp-2">{cat.tagline}</div>
+                    <div className="text-xs font-semibold text-[var(--cat-icon)] mt-2.5 inline-flex items-center gap-1 group-hover:translate-x-0.5 transition-transform duration-200">
+                      Explore <ArrowRight size={13} />
+                    </div>
                   </div>
-                  <div className="text-xs font-semibold text-[#2456E6] mt-2 inline-flex items-center gap-1">
-                    Explore <ArrowRight size={13} />
-                  </div>
-                </div>
-              </button>
-            ))}
+                </button>
+              );
+            })}
           </div>
         </section>
       )}
@@ -561,7 +544,7 @@ export const HomePage: React.FC = () => {
       {recentlyViewed.length > 0 && (
         <section className="max-w-[1320px] mx-auto px-4 sm:px-6 space-y-5">
           <h2 className="font-heading font-extrabold text-2xl text-[#14213D]">Recently Viewed</h2>
-          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
+          <div className="grid grid-cols-1 min-[360px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4">
             {recentlyViewed.slice(0, 4).map((product) => (
               <ProductCard key={product.id} product={product} />
             ))}
@@ -572,7 +555,7 @@ export const HomePage: React.FC = () => {
       {/* 12. Why Shop With Us & 13. Verified Customer Reviews */}
       <section className="max-w-[1320px] mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className={`${verifiedReviews.length > 0 ? 'lg:col-span-5' : 'lg:col-span-12'} bg-gradient-to-br from-[#0284C7] to-[#0369A1] text-white rounded-[12px] p-6 sm:p-8 space-y-4`}>
-          <h2 className="font-heading font-extrabold text-2xl">Why Shop With Bellary Online?</h2>
+          <h2 className="font-heading font-extrabold text-2xl">Why Shop With BellaryNow?</h2>
           <ul className="space-y-3 text-sm text-white/85">
             <li className="flex items-start gap-2.5">
               <CheckCircle2 size={18} className="text-[#F59E0B] shrink-0 mt-0.5" />
@@ -652,7 +635,7 @@ export const HomePage: React.FC = () => {
                 className="mt-0.5 w-4 h-4 rounded border-[#E5E1D8] text-[#2456E6]"
               />
               <span>
-                I agree to receive store updates and offers from Bellary Online (you can opt out anytime).
+                I agree to receive store updates and offers from BellaryNow (you can opt out anytime).
               </span>
             </label>
           </form>

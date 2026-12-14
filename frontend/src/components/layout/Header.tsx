@@ -20,6 +20,8 @@ import {
 import { useStore } from '../../context/StoreContext';
 import { useCatalog } from '../../context/CatalogContext';
 import { Button, formatInr, SafeImage } from '../ui/DesignPrimitives';
+import { getCategoryTheme } from '../../utils/categoryTheme';
+import { BrandLogo } from '../brand/BrandLogo';
 
 export const Header: React.FC = () => {
   const {
@@ -87,24 +89,33 @@ export const Header: React.FC = () => {
   return (
     <>
       {/* 1. Announcement Bar */}
-      <div className="bg-gradient-to-r from-[#0284C7] via-[#0EA5E9] to-[#0284C7] text-white text-xs sm:text-sm py-2 px-4">
+      <div className="bg-gradient-to-r from-[#F0F9FF] via-[#E6F4FE] to-[#F0F9FF] border-b border-[#D2E9FA] text-[#0C4A6E] text-[11.5px] py-1.5 px-4">
         <div className="max-w-[1320px] mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 truncate">
-            <Truck size={15} className="text-[#F59E0B] shrink-0" />
-            <span className="truncate">
-              {settings.announcement || 'Free delivery above ₹499 in Ballari & Vijayanagara • 100% Genuine Products'}
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/90 border border-[#BAE6FD] text-[#0284C7] text-[10px] font-bold uppercase tracking-wider shrink-0 shadow-2xs">
+              <Truck size={11} />
+              Free Delivery
+            </span>
+            <span className="truncate font-medium text-[#0C4A6E]/85">
+              {settings.announcement || 'Orders above ₹499 in Ballari & Vijayanagara • 100% Genuine Products'}
             </span>
           </div>
-          <div className="hidden md:flex items-center gap-4 shrink-0">
+          <div className="hidden md:flex items-center gap-3.5 shrink-0">
             <button
-              onClick={() => navigate({ name: 'design-system' })}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F59E0B] hover:underline cursor-pointer"
+              onClick={() => navigate({ name: 'track-order' })}
+              className="text-[11.5px] font-semibold text-[#0C4A6E]/80 hover:text-[#0284C7] transition-colors cursor-pointer"
             >
-              <Palette size={14} />
-              Phase 2 Design System
+              Track Order
             </button>
-            <div className="flex items-center gap-1 text-xs">
-              <Globe size={14} className="text-white/75" />
+            <span className="text-[#BAE6FD]" aria-hidden="true">•</span>
+            <button
+              onClick={() => navigate({ name: 'booking' })}
+              className="text-[11.5px] font-semibold text-[#0C4A6E]/80 hover:text-[#0284C7] transition-colors cursor-pointer"
+            >
+              Book Service
+            </button>
+            <div className="flex items-center gap-1 pl-3 border-l border-[#CBE5F8]">
+              <Globe size={12} className="text-[#0284C7]" />
               {(['EN', 'KN', 'HI'] as const).map((lang) => (
                 <button
                   key={lang}
@@ -112,8 +123,10 @@ export const Header: React.FC = () => {
                     setLanguage(lang);
                     showToast(`Language switched to ${lang} (Preview)`);
                   }}
-                  className={`px-1.5 py-0.5 rounded cursor-pointer ${
-                    language === lang ? 'bg-white text-[#14213D] font-bold' : 'text-white/80 hover:text-white'
+                  className={`px-1.5 py-0.5 rounded text-[11px] transition-all cursor-pointer ${
+                    language === lang
+                      ? 'bg-[#0284C7] text-white font-bold shadow-2xs'
+                      : 'text-[#0C4A6E]/70 hover:text-[#0C4A6E] hover:bg-white/80'
                   }`}
                 >
                   {lang}
@@ -125,35 +138,26 @@ export const Header: React.FC = () => {
       </div>
 
       {/* 2. Main Sticky Header */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#E5E1D8]">
+      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-xl border-b border-[#E4EDF5] shadow-[0_4px_24px_-8px_rgba(12,74,110,0.08)]">
         <div className="max-w-[1320px] mx-auto px-4 sm:px-6">
           {/* Desktop + Mobile Top Row */}
-          <div className="flex items-center justify-between gap-3 h-16 sm:h-[72px]">
+          <div className="flex items-center justify-between gap-3.5 h-16 sm:h-[74px]">
             {/* Mobile Menu + Brand Logo */}
             <div className="flex items-center gap-2.5 shrink-0">
               <button
                 onClick={() => setMobileMenuOpen(true)}
-                className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-[10px] text-[#14213D] hover:bg-[#FAF8F5] cursor-pointer"
+                className="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded-full text-[#0C4A6E] hover:bg-[#F0F9FF] cursor-pointer transition-colors"
                 aria-label="Open menu"
               >
-                <Menu size={22} />
+                <Menu size={21} />
               </button>
 
               <button
                 onClick={() => navigate({ name: 'home' })}
-                className="flex items-center gap-2.5 text-left cursor-pointer group"
+                aria-label="BellaryNow home"
+                className="text-left cursor-pointer rounded-[14px] transition-transform duration-200 hover:scale-[1.02] focus:outline-none focus-visible:ring-4 focus-visible:ring-[#E0F2FE]"
               >
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-[10px] bg-[#0284C7] text-white flex items-center justify-center font-heading font-extrabold text-lg shadow-sm group-hover:bg-[#0369A1] transition-colors">
-                  BO
-                </div>
-                <div>
-                  <span className="block font-heading font-extrabold text-base sm:text-lg text-[#0C4A6E] leading-none">
-                    {settings.storeName || 'Bellary Online'}
-                  </span>
-                  <span className="hidden sm:block text-[11px] font-medium text-[#5B6372] mt-0.5">
-                    Trusted Local &amp; National Store
-                  </span>
-                </div>
+                <BrandLogo size="md" />
               </button>
             </div>
 
@@ -166,37 +170,51 @@ export const Header: React.FC = () => {
               >
                 <button
                   onClick={() => setMegaMenuOpen((v) => !v)}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-[10px] text-sm font-semibold text-[#14213D] hover:bg-[#FAF8F5] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-[#E2EDF7] bg-[#F8FBFE] hover:border-[#7DD3FC] hover:bg-[#F0F9FF] text-[13px] font-semibold text-[#0C4A6E] hover:text-[#0284C7] transition-all cursor-pointer"
                   aria-expanded={megaMenuOpen}
                 >
-                  <LayoutGrid size={17} />
+                  <LayoutGrid size={15} className="text-[#0284C7]" />
                   Categories
-                  <ChevronDown size={15} className={`transition-transform ${megaMenuOpen ? 'rotate-180' : ''}`} />
+                  <ChevronDown size={14} className={`transition-transform duration-200 ${megaMenuOpen ? 'rotate-180' : ''}`} />
                 </button>
 
                 {megaMenuOpen && (
                   <div className="absolute left-0 top-full pt-2 w-[640px] z-50">
                     <div className="bg-white rounded-[12px] border border-[#E5E1D8] shadow-[var(--shadow-elevated)] p-5 grid grid-cols-2 gap-3">
-                      {categories.map((cat) => (
-                        <button
-                          key={cat.id}
-                          onClick={() => {
-                            setMegaMenuOpen(false);
-                            navigate({ name: 'plp', categorySlug: cat.slug });
-                          }}
-                          className="flex items-center gap-3 p-2.5 rounded-[10px] hover:bg-[#FAF8F5] text-left transition-colors cursor-pointer"
-                        >
-                          <img
-                            src={cat.imageUrl}
-                            alt={cat.name}
-                            className="w-12 h-12 rounded-lg object-cover bg-[#F3EFE8] shrink-0"
-                          />
-                          <div className="min-w-0">
-                            <div className="font-semibold text-sm text-[#14213D] truncate">{cat.name}</div>
-                            <div className="text-xs text-[#5B6372] truncate">{cat.tagline}</div>
-                          </div>
-                        </button>
-                      ))}
+                      {categories.map((cat) => {
+                        const catTheme = getCategoryTheme(cat.slug);
+                        return (
+                          <button
+                            key={cat.id}
+                            onClick={() => {
+                              setMegaMenuOpen(false);
+                              navigate({ name: 'plp', categorySlug: cat.slug });
+                            }}
+                            style={{ '--cat-hover-bg': catTheme.bg } as React.CSSProperties}
+                            className="flex items-center gap-3 p-2.5 rounded-[10px] hover:bg-[var(--cat-hover-bg)] text-left transition-colors duration-200 cursor-pointer"
+                          >
+                            <img
+                              src={cat.imageUrl}
+                              alt={cat.name}
+                              className="w-12 h-12 rounded-lg object-cover bg-[#F3EFE8] shrink-0 border"
+                              style={{ borderColor: catTheme.border }}
+                            />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span
+                                  className="w-2 h-2 rounded-full shrink-0"
+                                  style={{ backgroundColor: catTheme.dot }}
+                                  aria-hidden="true"
+                                />
+                                <span className="font-semibold text-sm text-[#14213D] truncate">
+                                  {cat.name}
+                                </span>
+                              </div>
+                              <div className="text-xs text-[#5B6372] truncate">{cat.tagline}</div>
+                            </div>
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 )}
@@ -204,13 +222,20 @@ export const Header: React.FC = () => {
 
               <button
                 onClick={() => setPinModalOpen(true)}
-                className="inline-flex items-center gap-2 px-3 py-2 rounded-[10px] border border-[#E5E1D8] bg-[#FAF8F5] hover:border-[#2456E6] text-left cursor-pointer transition-colors"
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#E2EDF7] bg-[#F8FBFE] hover:bg-[#F0F9FF] hover:border-[#7DD3FC] text-left cursor-pointer transition-all"
               >
-                <MapPin size={16} className="text-[#2456E6] shrink-0" />
+                <MapPin size={15} className="text-[#0284C7] shrink-0" />
                 <div className="leading-tight">
-                  <span className="block text-[11px] text-[#5B6372]">Deliver to</span>
-                  <span className="block text-xs font-bold text-[#14213D] tabular-nums">
-                    {pinCheck?.serviceable ? pinCheck.pinCode : 'Set PIN'}
+                  <span className="block text-[10px] text-[#64748B] font-medium">Deliver to</span>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0C4A6E] tabular-nums">
+                    {pinCheck?.serviceable ? (
+                      <>
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                        {pinCheck.pinCode}
+                      </>
+                    ) : (
+                      'Set PIN'
+                    )}
                   </span>
                 </div>
               </button>
@@ -218,10 +243,13 @@ export const Header: React.FC = () => {
 
             {/* Wide Desktop Search */}
             <div className="hidden md:block flex-1 max-w-xl relative">
-              <form onSubmit={handleSearchSubmit} className="relative">
+              <form
+                onSubmit={handleSearchSubmit}
+                className="relative rounded-full shadow-[inset_0_1px_2px_rgba(12,74,110,0.05)] focus-within:shadow-[0_6px_20px_-6px_rgba(2,132,199,0.22)] transition-shadow"
+              >
                 <Search
-                  size={18}
-                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5B6372] pointer-events-none"
+                  size={17}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 text-[#0284C7] pointer-events-none"
                 />
                 <input
                   type="search"
@@ -229,13 +257,13 @@ export const Header: React.FC = () => {
                   onFocus={() => setSearchFocused(true)}
                   onBlur={() => window.setTimeout(() => setSearchFocused(false), 180)}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  placeholder="Search headphones, cookware, cotton kurtas, oil..."
+                  placeholder="Search sweets, vegetables, clothes, groceries..."
                   aria-label="Search products"
-                  className="w-full h-11 pl-10 pr-24 rounded-[10px] border border-[#E5E1D8] bg-[#FAF8F5] text-sm text-[#1F2430] placeholder:text-[#5B6372] focus:bg-white focus:border-[#2456E6] focus:outline-none transition-colors"
+                  className="w-full h-11 pl-10 pr-24 rounded-full border border-[#DAE8F5] bg-[#F7FAFD] text-[13.5px] text-[#1F2430] placeholder:text-[#64748B] focus:bg-white focus:border-[#38BDF8] focus:ring-4 focus:ring-[#E0F2FE]/80 focus:outline-none transition-all"
                 />
                 <button
                   type="submit"
-                  className="absolute right-1.5 top-1.5 bottom-1.5 px-3.5 rounded-[8px] bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#0369A1] cursor-pointer"
+                  className="absolute right-1.5 top-1.5 bottom-1.5 px-4 rounded-full bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] hover:from-[#0284C7] hover:to-[#0369A1] text-white text-xs font-bold shadow-2xs cursor-pointer transition-all"
                 >
                   Search
                 </button>
@@ -305,37 +333,39 @@ export const Header: React.FC = () => {
             </div>
 
             {/* Right Actions: Account, Wishlist, Cart */}
-            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
               <button
                 onClick={() => navigate({ name: 'account' })}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2.5 rounded-[10px] text-sm font-medium text-[#1F2430] hover:bg-[#FAF8F5] cursor-pointer"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-full text-[13px] font-semibold text-[#0C4A6E] hover:bg-[#F0F9FF] hover:text-[#0284C7] transition-colors cursor-pointer"
               >
-                <User size={19} />
+                <User size={17} />
                 <span className="hidden xl:inline">Account</span>
               </button>
 
               <button
                 onClick={() => showToast(`${wishlistIds.length} saved items in your Wishlist`)}
-                className="relative inline-flex items-center justify-center sm:gap-1.5 w-11 h-11 sm:w-auto sm:px-3 rounded-[10px] text-sm font-medium text-[#1F2430] hover:bg-[#FAF8F5] cursor-pointer"
+                className="relative inline-flex items-center justify-center sm:gap-1.5 w-10 h-10 sm:w-auto sm:px-3 sm:py-2 rounded-full text-[13px] font-semibold text-[#0C4A6E] hover:bg-[#F0F9FF] hover:text-[#0284C7] transition-colors cursor-pointer"
                 aria-label="Wishlist"
               >
-                <Heart size={19} />
+                <Heart size={17} />
                 <span className="hidden xl:inline">Wishlist</span>
                 {wishlistIds.length > 0 && (
-                  <span className="absolute top-1.5 right-1.5 sm:static inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#2456E6] text-white text-[11px] font-bold tabular-nums">
+                  <span className="absolute top-1 right-1 sm:static inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#0284C7] text-white text-[11px] font-bold tabular-nums">
                     {wishlistIds.length}
                   </span>
                 )}
               </button>
 
+              <span className="hidden sm:block h-5 w-px bg-[#E2EDF7] mx-1" aria-hidden="true" />
+
               <button
                 onClick={() => setIsCartOpen(true)}
-                className="relative inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-[10px] bg-[#0284C7] text-white text-sm font-semibold hover:bg-[#0369A1] cursor-pointer transition-colors shadow-xs"
+                className="relative inline-flex items-center gap-2 min-h-[40px] px-4 rounded-full bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] hover:from-[#0284C7] hover:to-[#0369A1] text-white text-[13px] font-bold cursor-pointer transition-all ring-1 ring-inset ring-white/25 shadow-[0_6px_16px_-4px_rgba(2,132,199,0.45)] hover:shadow-[0_8px_20px_-4px_rgba(2,132,199,0.55)]"
                 aria-label="Open Cart"
               >
-                <ShoppingBag size={18} />
+                <ShoppingBag size={16} />
                 <span className="hidden sm:inline">Cart</span>
-                <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-[#F59E0B] text-[#14213D] text-xs font-extrabold tabular-nums">
+                <span className="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-white text-[#0284C7] text-[11px] font-extrabold tabular-nums">
                   {cartCount}
                 </span>
               </button>
@@ -431,7 +461,7 @@ export const Header: React.FC = () => {
           <div className="fixed inset-0 bg-[#14213D]/50" onClick={() => setMobileMenuOpen(false)} />
           <div className="relative w-80 max-w-[85vw] bg-white h-full flex flex-col shadow-xl">
             <div className="flex items-center justify-between p-4 border-b border-[#E5E1D8]">
-              <span className="font-heading font-bold text-lg text-[#14213D]">Bellary Online</span>
+              <BrandLogo size="sm" tagline={false} />
               <button
                 onClick={() => setMobileMenuOpen(false)}
                 className="w-10 h-10 flex items-center justify-center rounded-lg hover:bg-[#FAF8F5]"
@@ -462,19 +492,30 @@ export const Header: React.FC = () => {
                   Shop by Category
                 </div>
                 <div className="space-y-1">
-                  {categories.map((cat) => (
-                    <button
-                      key={cat.id}
-                      onClick={() => {
-                        setMobileMenuOpen(false);
-                        navigate({ name: 'plp', categorySlug: cat.slug });
-                      }}
-                      className="w-full flex items-center justify-between px-3 py-3 rounded-[10px] text-sm font-medium text-[#1F2430] hover:bg-[#FAF8F5]"
-                    >
-                      <span>{cat.name}</span>
-                      <span className="text-xs text-[#5B6372]">{cat.productCount}</span>
-                    </button>
-                  ))}
+                  {categories.map((cat) => {
+                    const catTheme = getCategoryTheme(cat.slug);
+                    return (
+                      <button
+                        key={cat.id}
+                        onClick={() => {
+                          setMobileMenuOpen(false);
+                          navigate({ name: 'plp', categorySlug: cat.slug });
+                        }}
+                        style={{ '--cat-hover-bg': catTheme.bg } as React.CSSProperties}
+                        className="w-full flex items-center justify-between px-3 py-3 rounded-[10px] text-sm font-medium text-[#1F2430] hover:bg-[var(--cat-hover-bg)] transition-colors duration-200"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full shrink-0"
+                            style={{ backgroundColor: catTheme.dot }}
+                            aria-hidden="true"
+                          />
+                          {cat.name}
+                        </span>
+                        <span className="text-xs text-[#5B6372]">{cat.productCount}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 

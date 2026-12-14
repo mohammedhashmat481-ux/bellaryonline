@@ -43,7 +43,7 @@ export const AdminDashboardPage: React.FC = () => {
     <div className="space-y-8">
       <PageHeader
         title="Store Overview"
-        subtitle="Real-time snapshot of your Bellary Online catalogue, orders, bookings, and returns."
+        subtitle="Real-time snapshot of your BellaryNow catalogue, orders, bookings, and returns."
         actions={
           <>
             <button

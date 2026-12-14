@@ -1,9 +1,10 @@
-import React, { useMemo, useState } from 'react';
-import { Search, SlidersHorizontal, X } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Search, SlidersHorizontal, Tag, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { useCatalog } from '../context/CatalogContext';
 import { Button, formatInr } from '../components/ui/DesignPrimitives';
 import { ProductCard } from '../components/product/ProductCard';
+import { getCategoryTheme } from '../utils/categoryTheme';
 
 type SortOption = 'popularity' | 'newest' | 'price_asc' | 'price_desc' | 'rating';
 
@@ -22,7 +23,17 @@ export const ProductListingPage: React.FC<{
   const [sortBy, setSortBy] = useState<SortOption>('popularity');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
+  useEffect(() => {
+    setSelectedCat(categorySlug ?? 'all');
+  }, [categorySlug]);
+
+  const selectCategory = (slug: string) => {
+    setSelectedCat(slug);
+    navigate({ name: 'plp', categorySlug: slug === 'all' ? undefined : slug });
+  };
+
   const activeCategory = categories.find((c) => c.slug === selectedCat);
+  const theme = getCategoryTheme(selectedCat);
 
   const filteredProducts = useMemo(() => {
     const q = localSearch.trim().toLowerCase();
@@ -53,7 +64,7 @@ export const ProductListingPage: React.FC<{
   }, [products, selectedCat, maxPrice, inStockOnly, minRating, discountOnly, localSearch, sortBy]);
 
   const clearAll = () => {
-    setSelectedCat('all');
+    selectCategory('all');
     setMaxPrice(20000);
     setInStockOnly(false);
     setMinRating(0);
@@ -65,7 +76,7 @@ export const ProductListingPage: React.FC<{
     selectedCat !== 'all' && {
       key: 'cat',
       label: activeCategory?.name ?? selectedCat,
-      onRemove: () => setSelectedCat('all'),
+      onRemove: () => selectCategory('all'),
     },
     maxPrice < 20000 && {
       key: 'price',
@@ -95,29 +106,67 @@ export const ProductListingPage: React.FC<{
       <div>
         <h3 className="font-heading font-bold text-sm text-[#14213D] mb-2.5">Category</h3>
         <div className="space-y-1.5">
-          <button
-            onClick={() => setSelectedCat('all')}
-            className={`w-full text-left px-3 py-2 rounded-lg text-sm cursor-pointer ${
-              selectedCat === 'all'
-                ? 'bg-[#14213D] text-white font-semibold'
-                : 'text-[#1F2430] hover:bg-[#FAF8F5]'
-            }`}
-          >
-            All Categories
-          </button>
-          {categories.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => setSelectedCat(c.slug)}
-              className={`w-full text-left px-3 py-2 rounded-lg text-sm cursor-pointer ${
-                selectedCat === c.slug
-                  ? 'bg-[#14213D] text-white font-semibold'
-                  : 'text-[#1F2430] hover:bg-[#FAF8F5]'
-              }`}
-            >
-              {c.name}
-            </button>
-          ))}
+          {(() => {
+            const allTheme = getCategoryTheme('all');
+            const isAll = selectedCat === 'all';
+            return (
+              <button
+                onClick={() => selectCategory('all')}
+                style={
+                  isAll
+                    ? {
+                        backgroundColor: allTheme.bgStrong,
+                        borderColor: allTheme.borderActive,
+                        color: allTheme.text,
+                      }
+                    : undefined
+                }
+                className={`w-full text-left px-3 py-2 rounded-lg text-sm border transition-all duration-200 cursor-pointer flex items-center gap-2 ${
+                  isAll
+                    ? 'font-semibold'
+                    : 'border-transparent text-[#1F2430] hover:bg-[#FAF8F5]'
+                }`}
+              >
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: allTheme.dot }}
+                  aria-hidden="true"
+                />
+                All Categories
+              </button>
+            );
+          })()}
+          {categories.map((c) => {
+            const catTheme = getCategoryTheme(c.slug);
+            const isSelected = selectedCat === c.slug;
+            return (
+              <button
+                key={c.id}
+                onClick={() => selectCategory(c.slug)}
+                style={
+                  isSelected
+                    ? {
+                        backgroundColor: catTheme.bgStrong,
+                        borderColor: catTheme.borderActive,
+                        color: catTheme.text,
+                      }
+                    : undefined
+                }
+                className={`w-full text-left px-3 py-2 rounded-lg text-sm border transition-all duration-200 cursor-pointer flex items-center gap-2 ${
+                  isSelected
+                    ? 'font-semibold'
+                    : 'border-transparent text-[#1F2430] hover:bg-[#FAF8F5]'
+                }`}
+              >
+                <span
+                  className="w-2 h-2 rounded-full shrink-0"
+                  style={{ backgroundColor: catTheme.dot }}
+                  aria-hidden="true"
+                />
+                {c.name}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -125,7 +174,12 @@ export const ProductListingPage: React.FC<{
       <div>
         <div className="flex items-center justify-between mb-2">
           <h3 className="font-heading font-bold text-sm text-[#14213D]">Max Price</h3>
-          <span className="text-sm font-bold text-[#2456E6] tabular-nums">{formatInr(maxPrice)}</span>
+          <span
+            className="text-sm font-bold tabular-nums transition-colors duration-300"
+            style={{ color: theme.icon }}
+          >
+            {formatInr(maxPrice)}
+          </span>
         </div>
         <input
           type="range"
@@ -134,7 +188,8 @@ export const ProductListingPage: React.FC<{
           step={250}
           value={maxPrice}
           onChange={(e) => setMaxPrice(Number(e.target.value))}
-          className="w-full accent-[#2456E6] cursor-pointer"
+          style={{ accentColor: theme.icon }}
+          className="w-full cursor-pointer"
         />
       </div>
 
@@ -146,7 +201,8 @@ export const ProductListingPage: React.FC<{
             type="checkbox"
             checked={inStockOnly}
             onChange={(e) => setInStockOnly(e.target.checked)}
-            className="w-4 h-4 rounded accent-[#2456E6]"
+            style={{ accentColor: theme.icon }}
+            className="w-4 h-4 rounded"
           />
           In Stock Only
         </label>
@@ -155,7 +211,8 @@ export const ProductListingPage: React.FC<{
             type="checkbox"
             checked={discountOnly}
             onChange={(e) => setDiscountOnly(e.target.checked)}
-            className="w-4 h-4 rounded accent-[#2456E6]"
+            style={{ accentColor: theme.icon }}
+            className="w-4 h-4 rounded"
           />
           Special Offer / Discount
         </label>
@@ -168,8 +225,13 @@ export const ProductListingPage: React.FC<{
           <button
             key={r}
             onClick={() => setMinRating(r)}
-            className={`w-full text-left px-3 py-2 rounded-lg text-sm cursor-pointer ${
-              minRating === r ? 'bg-[#2456E6]/10 text-[#2456E6] font-semibold' : 'hover:bg-[#FAF8F5]'
+            style={
+              minRating === r
+                ? { backgroundColor: theme.bgStrong, color: theme.text }
+                : undefined
+            }
+            className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors duration-200 cursor-pointer ${
+              minRating === r ? 'font-semibold' : 'hover:bg-[#FAF8F5]'
             }`}
           >
             {r === 0 ? 'All Ratings' : `${r}★ & above`}
@@ -180,54 +242,89 @@ export const ProductListingPage: React.FC<{
   );
 
   return (
-    <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-      {/* Breadcrumb + Category Banner */}
-      <div className="bg-white rounded-[12px] border border-[#E5E1D8] p-5 sm:p-7 shadow-[var(--shadow-soft)] flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div className="space-y-1.5">
-          <div className="text-xs text-[#5B6372] flex items-center gap-1.5">
-            <button onClick={() => navigate({ name: 'home' })} className="hover:text-[#2456E6] cursor-pointer">
-              Home
-            </button>
-            <span>/</span>
-            <span className="font-semibold text-[#14213D]">
-              {activeCategory ? activeCategory.name : 'All Products'}
-            </span>
-          </div>
-          <h1 className="font-heading font-extrabold text-2xl sm:text-3xl text-[#14213D]">
-            {activeCategory ? activeCategory.name : 'All Products'}
-          </h1>
-          <p className="text-sm text-[#5B6372] max-w-2xl">
-            {activeCategory
-              ? activeCategory.description
-              : 'Browse genuine products with clear 30-day price history and PIN-code delivery estimates.'}
-          </p>
-        </div>
-
-        {/* Search within category */}
-        <div className="w-full md:w-72 relative">
-          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#5B6372]" />
-          <input
-            type="search"
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
-            placeholder="Search in this list..."
-            className="w-full h-11 pl-10 pr-3 rounded-[10px] border border-[#E5E1D8] bg-[#FAF8F5] text-sm focus:bg-white focus:border-[#2456E6] focus:outline-none"
-          />
-        </div>
-      </div>
-
-      {/* Main Content: Sidebar + Grid */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Desktop Sidebar */}
-        <aside className="hidden lg:block lg:col-span-3 bg-white rounded-[12px] border border-[#E5E1D8] p-5 shadow-[var(--shadow-soft)] sticky top-24">
-          <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#E5E1D8]">
-            <span className="font-heading font-bold text-base text-[#14213D]">Filters</span>
-            {activeChips.length > 0 && (
-              <button onClick={clearAll} className="text-xs font-semibold text-[#2456E6] hover:underline cursor-pointer">
-                Clear All
+    <div
+      className="min-h-screen transition-colors duration-300"
+      style={{ backgroundColor: theme.pageBg }}
+    >
+      <main className="max-w-[1320px] mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+        {/* Breadcrumb + Category Banner */}
+        <div
+          className="rounded-[14px] border p-5 sm:p-7 shadow-[var(--shadow-soft)] flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors duration-300"
+          style={{ backgroundColor: theme.bg, borderColor: theme.border }}
+        >
+          <div className="space-y-2">
+            <div className="text-xs text-[#5B6372] flex items-center gap-1.5">
+              <button
+                onClick={() => navigate({ name: 'home' })}
+                className="hover:underline cursor-pointer"
+                style={{ color: theme.icon }}
+              >
+                Home
               </button>
-            )}
+              <span>/</span>
+              <span className="font-semibold" style={{ color: theme.text }}>
+                {activeCategory ? activeCategory.name : 'All Products'}
+              </span>
+            </div>
+            <div className="flex items-center gap-3">
+              <span
+                className="w-9 h-9 rounded-[10px] inline-flex items-center justify-center shrink-0 transition-colors duration-300"
+                style={{ backgroundColor: theme.bgStrong, color: theme.icon }}
+                aria-hidden="true"
+              >
+                <Tag size={18} />
+              </span>
+              <h1
+                className="font-heading font-extrabold text-2xl sm:text-3xl transition-colors duration-300"
+                style={{ color: theme.text }}
+              >
+                {activeCategory ? activeCategory.name : 'All Products'}
+              </h1>
+            </div>
+            <p className="text-sm text-[#4B5563] max-w-2xl">
+              {activeCategory
+                ? activeCategory.description
+                : 'Browse genuine products with clear 30-day price history and PIN-code delivery estimates.'}
+            </p>
           </div>
+
+          {/* Search within category */}
+          <div className="w-full md:w-72 relative">
+            <Search
+              size={16}
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors duration-300"
+              style={{ color: theme.icon }}
+            />
+            <input
+              type="search"
+              value={localSearch}
+              onChange={(e) => setLocalSearch(e.target.value)}
+              placeholder="Search in this list..."
+              style={{ borderColor: theme.border }}
+              className="w-full h-11 pl-10 pr-3 rounded-[10px] border bg-white/90 text-sm focus:bg-white focus:outline-none transition-colors duration-200"
+            />
+          </div>
+        </div>
+
+        {/* Main Content: Sidebar + Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Desktop Sidebar */}
+          <aside
+            className="hidden lg:block lg:col-span-3 bg-white rounded-[12px] border p-5 shadow-[var(--shadow-soft)] sticky top-24 transition-colors duration-300"
+            style={{ borderColor: theme.border }}
+          >
+            <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#E5E1D8]">
+              <span className="font-heading font-bold text-base text-[#14213D]">Filters</span>
+              {activeChips.length > 0 && (
+                <button
+                  onClick={clearAll}
+                  className="text-xs font-semibold hover:underline cursor-pointer"
+                  style={{ color: theme.icon }}
+                >
+                  Clear All
+                </button>
+              )}
+            </div>
           <FilterControls />
         </aside>
 
@@ -275,7 +372,12 @@ export const ProductListingPage: React.FC<{
                 <button
                   key={chip.key}
                   onClick={chip.onRemove}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#2456E6]/10 text-[#2456E6] text-xs font-semibold hover:bg-[#2456E6]/15 cursor-pointer"
+                  style={{
+                    backgroundColor: theme.bgStrong,
+                    borderColor: theme.border,
+                    color: theme.text,
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-colors duration-200 cursor-pointer"
                 >
                   {chip.label}
                   <X size={13} />
@@ -345,6 +447,7 @@ export const ProductListingPage: React.FC<{
           </div>
         </div>
       )}
-    </main>
+      </main>
+    </div>
   );
 };

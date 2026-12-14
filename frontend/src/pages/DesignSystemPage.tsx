@@ -31,7 +31,7 @@ export const DesignSystemPage: React.FC = () => {
             Back to Storefront Preview
           </button>
           <h1 className="font-heading font-extrabold text-3xl sm:text-4xl text-[#14213D]">
-            Bellary Online — Phase 2 Design System
+            BellaryNow — Phase 2 Design System
           </h1>
           <p className="text-sm sm:text-base text-[#5B6372] mt-1">
             Built with React, TypeScript &amp; Tailwind CSS. Accessible (WCAG 2.2 AA), calm, and mobile-first.

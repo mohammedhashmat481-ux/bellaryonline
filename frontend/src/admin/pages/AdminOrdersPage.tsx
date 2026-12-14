@@ -283,7 +283,7 @@ export const AdminOrderDetailPage: React.FC<{ orderId: string }> = ({ orderId })
 
   const copyWhatsAppMessage = async () => {
     if (!order) return;
-    const msg = `Hello ${order.customerName || 'Customer'}, your Bellary Online order ${order.orderNumber} is now ${order.status.replace(/_/g, ' ')}.${
+    const msg = `Hello ${order.customerName || 'Customer'}, your BellaryNow order ${order.orderNumber} is now ${order.status.replace(/_/g, ' ')}.${
       order.trackingNumber ? ` Tracking ID: ${order.trackingNumber} (${order.courierName || 'Courier'}).` : ''
     } Total: ₹${order.grandTotal}.`;
     await navigator.clipboard.writeText(msg).catch(() => {});

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState } from 'react';
+import { BrandMark, BrandWordmark } from '../../components/brand/BrandLogo';
 import {
   Calendar,
   ChevronLeft,
@@ -392,12 +393,10 @@ export const AdminLayout: React.FC<{
     <div className="flex flex-col h-full bg-[#14213D] text-white">
       <div className="p-5 border-b border-white/10 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-[10px] bg-[#F59E0B] text-[#14213D] font-heading font-extrabold flex items-center justify-center">
-            BO
-          </div>
+          <BrandMark size="sm" live={false} />
           <div>
-            <div className="font-heading font-extrabold text-sm">Bellary Online</div>
-            <div className="text-[11px] text-white/70">Admin Panel</div>
+            <BrandWordmark size="sm" tone="dark" />
+            <div className="text-[11px] text-white/70 mt-0.5">Admin Panel</div>
           </div>
         </div>
         <button
@@ -492,7 +491,10 @@ export const AdminLayout: React.FC<{
           >
             <Menu size={22} />
           </button>
-          <span className="font-heading font-bold text-sm">Bellary Online Admin</span>
+          <span className="inline-flex items-center gap-2">
+            <BrandWordmark size="sm" tone="dark" />
+            <span className="text-[11px] font-semibold text-white/70">Admin</span>
+          </span>
           <a href="/" className="text-xs font-semibold text-[#F59E0B]">
             Store
           </a>
