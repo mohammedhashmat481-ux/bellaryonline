@@ -98,7 +98,7 @@ export const HomePage: React.FC = () => {
       {categories.length > 0 && (
         <section aria-label="Category shortcuts" className="bg-white border-b border-[#E5E1D8]">
           <div className="max-w-[1320px] mx-auto px-4 sm:px-6 py-4">
-            <div className="flex items-center gap-4 sm:gap-6 overflow-x-auto no-scrollbar">
+            <div className="flex items-start gap-4 sm:gap-6 overflow-x-auto no-scrollbar">
               {categories.map((cat) => (
                 <button
                   key={cat.id}
@@ -122,7 +122,7 @@ export const HomePage: React.FC = () => {
                       />
                     )}
                   </div>
-                  <span className="text-xs sm:text-[13px] font-semibold text-[#14213D] text-center leading-tight line-clamp-2 group-hover:text-[#2456E6]">
+                  <span className="text-xs sm:text-[13px] font-semibold text-[#14213D] text-center leading-tight line-clamp-2 min-h-[2.2rem] group-hover:text-[#0284C7]">
                     {cat.name}
                   </span>
                 </button>
