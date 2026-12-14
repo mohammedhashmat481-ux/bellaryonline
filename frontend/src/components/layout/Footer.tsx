@@ -18,7 +18,7 @@ export const Footer: React.FC = () => {
 
   return (
     <>
-      <footer className="bg-[#14213D] text-white mt-16 pb-20 md:pb-8">
+      <footer className="bg-[#0C4A6E] text-white mt-16 pb-20 md:pb-8">
         <div className="max-w-[1320px] mx-auto px-4 sm:px-6 pt-12 pb-8">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 pb-10 border-b border-white/15">
             {/* Brand Column */}
@@ -160,12 +160,12 @@ export const Footer: React.FC = () => {
             showToast('Support contact details can be set in Admin Settings');
           }
         }}
-        className={`fixed right-4 z-30 inline-flex items-center gap-2 min-h-[46px] px-4 rounded-full bg-[#14213D] text-white text-sm font-semibold shadow-lg border border-white/15 hover:bg-[#1E3158] cursor-pointer transition-all ${
+        className={`fixed right-4 z-30 inline-flex items-center gap-2 min-h-[46px] px-4 rounded-full bg-[#0284C7] text-white text-sm font-semibold shadow-lg border border-white/25 hover:bg-[#0369A1] cursor-pointer transition-all ${
           route.name === 'pdp' ? 'bottom-24 md:bottom-6' : 'bottom-20 md:bottom-6'
         }`}
         aria-label="Talk to Us"
       >
-        <MessageCircle size={18} className="text-[#F59E0B]" />
+        <MessageCircle size={18} className="text-white" />
         <span className="hidden sm:inline">Talk to Us</span>
       </button>
     </>

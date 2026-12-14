@@ -1,10 +1,13 @@
 @import "tailwindcss";
 
 @theme {
-  --color-navy: #14213D;
-  --color-navy-light: #1E3158;
-  --color-action: #2456E6;
-  --color-action-hover: #1D46C2;
+  --color-navy: #0284C7;
+  --color-navy-light: #0369A1;
+  --color-sky-soft: #E0F2FE;
+  --color-sky-tint: #F0F9FF;
+  --color-sky-ink: #0C4A6E;
+  --color-action: #0284C7;
+  --color-action-hover: #0369A1;
   --color-amber: #F59E0B;
   --color-amber-hover: #D98806;
   --color-bg: #FAF8F5;

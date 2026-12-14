@@ -23,10 +23,10 @@ export const Button: React.FC<ButtonProps> = ({
 
   const variants: Record<ButtonVariant, string> = {
     buy: 'bg-[#F59E0B] text-[#14213D] hover:bg-[#D98806] shadow-sm font-bold',
-    cart: 'bg-white text-[#14213D] border-2 border-[#14213D] hover:bg-[#14213D] hover:text-white',
-    primary: 'bg-[#14213D] text-white hover:bg-[#1E3158] shadow-sm',
-    secondary: 'bg-[#2456E6] text-white hover:bg-[#1D46C2] shadow-sm',
-    ghost: 'bg-transparent text-[#14213D] hover:bg-[#14213D]/5 border border-[#E5E1D8]',
+    cart: 'bg-white text-[#0284C7] border-2 border-[#0284C7] hover:bg-[#0284C7] hover:text-white',
+    primary: 'bg-[#0284C7] text-white hover:bg-[#0369A1] shadow-sm',
+    secondary: 'bg-[#0EA5E9] text-white hover:bg-[#0284C7] shadow-sm',
+    ghost: 'bg-transparent text-[#0C4A6E] hover:bg-[#F0F9FF] border border-[#BAE6FD]',
   };
 
   return (
@@ -51,11 +51,11 @@ interface BadgeProps {
 
 export const Badge: React.FC<BadgeProps> = ({ tone = 'neutral', children, className = '' }) => {
   const tones = {
-    navy: 'bg-[#14213D] text-white',
+    navy: 'bg-[#0284C7] text-white',
     offer: 'bg-[#C62828] text-white',
     success: 'bg-[#137A46]/12 text-[#137A46] border border-[#137A46]/25',
-    neutral: 'bg-[#FAF8F5] text-[#1F2430] border border-[#E5E1D8]',
-    amber: 'bg-[#F59E0B]/20 text-[#14213D] border border-[#F59E0B]/40',
+    neutral: 'bg-[#F0F9FF] text-[#0C4A6E] border border-[#BAE6FD]',
+    amber: 'bg-[#FEF3C7] text-[#92400E] border border-[#F59E0B]/40',
   };
   return (
     <span

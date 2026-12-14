@@ -87,7 +87,7 @@ export const Header: React.FC = () => {
   return (
     <>
       {/* 1. Announcement Bar */}
-      <div className="bg-[#14213D] text-white text-xs sm:text-sm py-2 px-4">
+      <div className="bg-gradient-to-r from-[#0284C7] via-[#0EA5E9] to-[#0284C7] text-white text-xs sm:text-sm py-2 px-4">
         <div className="max-w-[1320px] mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 truncate">
             <Truck size={15} className="text-[#F59E0B] shrink-0" />
@@ -143,11 +143,11 @@ export const Header: React.FC = () => {
                 onClick={() => navigate({ name: 'home' })}
                 className="flex items-center gap-2.5 text-left cursor-pointer group"
               >
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-[10px] bg-[#14213D] text-[#F59E0B] flex items-center justify-center font-heading font-extrabold text-lg shadow-sm group-hover:bg-[#1E3158] transition-colors">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-[10px] bg-[#0284C7] text-white flex items-center justify-center font-heading font-extrabold text-lg shadow-sm group-hover:bg-[#0369A1] transition-colors">
                   BO
                 </div>
                 <div>
-                  <span className="block font-heading font-extrabold text-base sm:text-lg text-[#14213D] leading-none">
+                  <span className="block font-heading font-extrabold text-base sm:text-lg text-[#0C4A6E] leading-none">
                     {settings.storeName || 'Bellary Online'}
                   </span>
                   <span className="hidden sm:block text-[11px] font-medium text-[#5B6372] mt-0.5">
@@ -235,7 +235,7 @@ export const Header: React.FC = () => {
                 />
                 <button
                   type="submit"
-                  className="absolute right-1.5 top-1.5 bottom-1.5 px-3.5 rounded-[8px] bg-[#14213D] text-white text-xs font-semibold hover:bg-[#1E3158] cursor-pointer"
+                  className="absolute right-1.5 top-1.5 bottom-1.5 px-3.5 rounded-[8px] bg-[#0284C7] text-white text-xs font-semibold hover:bg-[#0369A1] cursor-pointer"
                 >
                   Search
                 </button>
@@ -330,7 +330,7 @@ export const Header: React.FC = () => {
 
               <button
                 onClick={() => setIsCartOpen(true)}
-                className="relative inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-[10px] bg-[#14213D] text-white text-sm font-semibold hover:bg-[#1E3158] cursor-pointer transition-colors"
+                className="relative inline-flex items-center gap-2 min-h-[44px] px-3.5 rounded-[10px] bg-[#0284C7] text-white text-sm font-semibold hover:bg-[#0369A1] cursor-pointer transition-colors shadow-xs"
                 aria-label="Open Cart"
               >
                 <ShoppingBag size={18} />
@@ -359,7 +359,7 @@ export const Header: React.FC = () => {
               />
               <button
                 type="submit"
-                className="absolute right-1.5 top-1.5 bottom-1.5 px-3 rounded-[8px] bg-[#14213D] text-white text-xs font-semibold"
+                className="absolute right-1.5 top-1.5 bottom-1.5 px-3 rounded-[8px] bg-[#0284C7] text-white text-xs font-semibold"
               >
                 Go
               </button>

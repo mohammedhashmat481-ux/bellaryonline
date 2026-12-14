@@ -265,7 +265,7 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
             <button
               type="button"
               onClick={openProduct}
-              className="w-full min-h-[44px] px-3.5 py-2 rounded-[10px] bg-[#FAF8F5] hover:bg-[#14213D] text-[#14213D] hover:text-white border border-[#D8D2C5] hover:border-[#14213D] font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer active:scale-[0.99]"
+              className="w-full min-h-[44px] px-3.5 py-2 rounded-[10px] bg-[#F0F9FF] hover:bg-[#0284C7] text-[#0C4A6E] hover:text-white border border-[#BAE6FD] hover:border-[#0284C7] font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer active:scale-[0.99]"
             >
               <span>Choose Options</span>
               <ArrowRight size={15} className="transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -278,7 +278,7 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
               className={`w-full min-h-[44px] px-3.5 py-2 rounded-[10px] font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-all duration-200 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed active:scale-[0.99] shadow-2xs ${
                 justAdded
                   ? 'bg-[#137A46] text-white'
-                  : 'bg-[#14213D] hover:bg-[#1E3158] text-white'
+                  : 'bg-[#0284C7] hover:bg-[#0369A1] text-white'
               }`}
             >
               {justAdded ? (
@@ -288,7 +288,7 @@ export const ProductCard: React.FC<{ product: Product }> = ({ product }) => {
                 </>
               ) : (
                 <>
-                  <ShoppingCart size={15} className="text-[#F59E0B]" />
+                  <ShoppingCart size={15} className="text-white" />
                   <span>{inStock ? 'Add to Cart' : 'Out of Stock'}</span>
                 </>
               )}
