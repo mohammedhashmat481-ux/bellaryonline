@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState } from 'react';
 import { BrandMark, BrandWordmark } from '../../components/brand/BrandLogo';
 import {
+  BarChart3,
+  Boxes,
   Calendar,
   ChevronLeft,
   ChevronRight,
@@ -368,6 +370,7 @@ export const AdminLayout: React.FC<{
       active: route.page === 'products' || route.page === 'product-new' || route.page === 'product-edit',
       icon: Package,
     },
+    { label: 'Stock', path: '/admin/stock', active: route.page === 'stock', icon: Boxes },
     { label: 'Categories', path: '/admin/categories', active: route.page === 'categories', icon: FolderTree },
     {
       label: 'Orders',
@@ -377,6 +380,7 @@ export const AdminLayout: React.FC<{
     },
     { label: 'Bookings & Services', path: '/admin/bookings', active: route.page === 'bookings', icon: Calendar },
     { label: 'Returns & Refunds', path: '/admin/returns', active: route.page === 'returns', icon: RotateCcw },
+    { label: 'Reports (P&L)', path: '/admin/reports', active: route.page === 'reports', icon: BarChart3 },
     { label: 'Offers & Coupons', path: '/admin/offers', active: route.page === 'offers', icon: Tag },
     { label: 'Homepage Ads', path: '/admin/home-ads', active: route.page === 'home-ads', icon: Megaphone },
     { label: 'Delivery Zones', path: '/admin/delivery', active: route.page === 'delivery', icon: Truck },

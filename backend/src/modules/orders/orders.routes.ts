@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { prisma } from '../../lib/prisma';
 import { asyncHandler, HttpError } from '../../lib/http';
 import { toNumber, toOptionalNumber } from '../../lib/serialize';
+import { calculateLineGst, isIntraStateKarnataka, round2 } from '../../lib/gst';
 import { defaultNotificationProvider } from '../../providers/freeDefaults';
 import { getSettings } from '../settings/settings.service';
 import { computeDeliveryFee, formatEtaText, resolveDeliveryZone } from './delivery.service';
@@ -68,6 +69,9 @@ ordersRouter.post(
     const productMap = new Map(products.map((p) => [p.id, p]));
 
     let subtotal = 0;
+    let includedGst = 0;
+    let addedGst = 0;
+    const intraState = isIntraStateKarnataka(undefined, pinCode);
     const quoteInputs: { freeDelivery: boolean; deliveryCharge: number | null; codAvailable: boolean }[] = [];
     const now = Date.now();
 
@@ -96,7 +100,17 @@ ordersRouter.post(
             : toNumber(variant.price);
       }
 
-      subtotal += unitPrice * item.quantity;
+      const lineAmt = unitPrice * item.quantity;
+      subtotal += lineAmt;
+      const lineGst = calculateLineGst(
+        lineAmt,
+        toNumber(product.gstRate),
+        product.taxInclusive,
+        intraState
+      );
+      if (product.taxInclusive) includedGst += lineGst.gstAmount;
+      else addedGst += lineGst.extraTaxToAdd;
+
       quoteInputs.push({
         freeDelivery: product.freeDelivery,
         deliveryCharge: toOptionalNumber(product.deliveryCharge),
@@ -104,12 +118,23 @@ ordersRouter.post(
       });
     }
 
+    const totalGst = round2(includedGst + addedGst);
+    const cgstTotal = intraState ? round2(totalGst / 2) : 0;
+    const sgstTotal = intraState ? round2(totalGst - cgstTotal) : 0;
+    const igstTotal = intraState ? 0 : totalGst;
+
     const quote = computeDeliveryFee(quoteInputs, subtotal, zone, settings);
     res.json({
       pinCode,
       areaName: zone.name,
       estimateText: formatEtaText(zone.etaMinDays, zone.etaMaxDays),
       subtotal,
+      taxTotal: totalGst,
+      includedGst: round2(includedGst),
+      addedGst: round2(addedGst),
+      cgstTotal,
+      sgstTotal,
+      igstTotal,
       ...quote,
     });
   })
@@ -187,8 +212,14 @@ ordersRouter.post(
         variantId: string | null;
         title: string;
         unitPrice: number;
+        unitCost: number | null;
         quantity: number;
         lineTotal: number;
+        gstRate: number;
+        taxInclusive: boolean;
+        taxableAmount: number;
+        gstAmount: number;
+        hsnCode: string | null;
       }[] = [];
 
       for (const item of input.items) {
@@ -205,6 +236,8 @@ ordersRouter.post(
           product.salePrice !== null && saleActive
             ? toNumber(product.salePrice)
             : toNumber(product.basePrice);
+        let unitCost: number | null =
+          product.costPrice !== null ? toNumber(product.costPrice) : null;
         let itemTitle = product.name;
 
         if (item.variantId) {
@@ -223,6 +256,12 @@ ordersRouter.post(
             variant.salePrice !== null && saleActive
               ? toNumber(variant.salePrice)
               : toNumber(variant.price);
+          unitCost =
+            variant.costPrice !== null
+              ? toNumber(variant.costPrice)
+              : product.costPrice !== null
+              ? toNumber(product.costPrice)
+              : null;
           itemTitle = `${product.name} (${variant.title})`;
 
           const updatedVar = await tx.productVariant.updateMany({
@@ -263,8 +302,14 @@ ordersRouter.post(
           variantId: item.variantId ?? null,
           title: itemTitle,
           unitPrice,
+          unitCost,
           quantity: item.quantity,
           lineTotal,
+          gstRate: toNumber(product.gstRate),
+          taxInclusive: product.taxInclusive,
+          taxableAmount: lineTotal,
+          gstAmount: 0,
+          hsnCode: product.hsnCode ?? null,
         });
       }
 
@@ -311,7 +356,32 @@ ordersRouter.post(
         );
       }
 
-      const grandTotal = Math.max(0, subtotal - discountTotal + quote.deliveryFee);
+      const intraState = isIntraStateKarnataka(input.state, input.pinCode);
+      const discountRatio = subtotal > 0 ? Math.max(0, subtotal - discountTotal) / subtotal : 1;
+      let taxTotal = 0;
+      let extraTaxToAdd = 0;
+      let cgstTotal = 0;
+      let sgstTotal = 0;
+      let igstTotal = 0;
+
+      for (const oi of orderItemsData) {
+        const netLine = oi.lineTotal * discountRatio;
+        const calc = calculateLineGst(netLine, oi.gstRate, oi.taxInclusive, intraState);
+        oi.taxableAmount = calc.taxableAmount;
+        oi.gstAmount = calc.gstAmount;
+        taxTotal += calc.gstAmount;
+        extraTaxToAdd += calc.extraTaxToAdd;
+        cgstTotal += calc.cgst;
+        sgstTotal += calc.sgst;
+        igstTotal += calc.igst;
+      }
+      taxTotal = round2(taxTotal);
+      extraTaxToAdd = round2(extraTaxToAdd);
+      cgstTotal = round2(cgstTotal);
+      sgstTotal = round2(sgstTotal);
+      igstTotal = round2(igstTotal);
+
+      const grandTotal = round2(Math.max(0, subtotal - discountTotal + extraTaxToAdd + quote.deliveryFee));
 
       // Unique orderNumber with retry
       let orderNumber = '';
@@ -341,6 +411,10 @@ ordersRouter.post(
           couponCode: appliedCode,
           subtotal,
           discountTotal,
+          taxTotal,
+          cgstTotal,
+          sgstTotal,
+          igstTotal,
           deliveryFee: quote.deliveryFee,
           grandTotal,
           shippingAddress: {

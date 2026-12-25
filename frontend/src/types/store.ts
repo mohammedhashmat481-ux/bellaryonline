@@ -72,6 +72,8 @@ export interface Product {
   isFeatured?: boolean;
   isSponsored?: boolean;
   taxInclusive: boolean;
+  gstRate?: number;
+  hsnCode?: string;
   returnWindowDays: number;
   returnShippingNote: string;
   warrantySummary: string;

@@ -43,6 +43,7 @@ const variantInputSchema = z.object({
   imageUrl: z.string().optional().nullable(),
   price: z.number().nonnegative(),
   salePrice: z.number().nonnegative().nullable().optional(),
+  costPrice: z.number().nonnegative().nullable().optional(),
   stockQty: z.number().int().min(0).default(0),
   isActive: z.boolean().default(true),
 });
@@ -58,6 +59,7 @@ const productUpsertSchema = z.object({
   tags: z.array(z.string()).default([]),
   basePrice: z.number().positive('MRP / Base price must be greater than 0'),
   salePrice: z.number().positive().nullable().optional(),
+  costPrice: z.number().nonnegative().nullable().optional(),
   saleStartsAt: z.string().nullable().optional(),
   saleEndsAt: z.string().nullable().optional(),
   stockQty: z.number().int().min(0).default(0),
@@ -73,6 +75,8 @@ const productUpsertSchema = z.object({
   importerDetails: z.string().optional().nullable(),
   weightGrams: z.number().int().min(0).nullable().optional(),
   taxInclusive: z.boolean().default(true),
+  gstRate: z.number().min(0).max(28).default(0),
+  hsnCode: z.string().max(20).optional().nullable(),
   isActive: z.boolean().default(true),
   isFeatured: z.boolean().default(false),
   isTrending: z.boolean().default(false),
@@ -205,6 +209,7 @@ adminProductsRouter.post(
           tags: data.tags,
           basePrice: data.basePrice,
           salePrice: data.salePrice ?? null,
+          costPrice: data.costPrice ?? null,
           saleStartsAt: data.saleStartsAt ? new Date(data.saleStartsAt) : null,
           saleEndsAt: data.saleEndsAt ? new Date(data.saleEndsAt) : null,
           stockQty: data.stockQty,
@@ -220,6 +225,8 @@ adminProductsRouter.post(
           importerDetails: data.importerDetails?.trim() || null,
           weightGrams: data.weightGrams ?? null,
           taxInclusive: data.taxInclusive,
+          gstRate: data.gstRate,
+          hsnCode: data.hsnCode?.trim() || null,
           isActive: data.isActive,
           isFeatured: data.isFeatured,
           isTrending: data.isTrending,
@@ -259,6 +266,7 @@ adminProductsRouter.post(
             },
             price: v.price,
             salePrice: v.salePrice ?? null,
+            costPrice: v.costPrice ?? null,
             stockQty: v.stockQty,
             isActive: v.isActive,
           },
@@ -320,6 +328,7 @@ adminProductsRouter.put(
           tags: data.tags,
           basePrice: data.basePrice,
           salePrice: data.salePrice ?? null,
+          costPrice: data.costPrice ?? null,
           saleStartsAt: data.saleStartsAt ? new Date(data.saleStartsAt) : null,
           saleEndsAt: data.saleEndsAt ? new Date(data.saleEndsAt) : null,
           stockQty: data.stockQty,
@@ -335,6 +344,8 @@ adminProductsRouter.put(
           importerDetails: data.importerDetails?.trim() || null,
           weightGrams: data.weightGrams ?? null,
           taxInclusive: data.taxInclusive,
+          gstRate: data.gstRate,
+          hsnCode: data.hsnCode?.trim() || null,
           isActive: data.isActive,
           isFeatured: data.isFeatured,
           isTrending: data.isTrending,
@@ -387,6 +398,7 @@ adminProductsRouter.put(
               attributes: attrs,
               price: v.price,
               salePrice: v.salePrice ?? null,
+              costPrice: v.costPrice ?? null,
               stockQty: v.stockQty,
               isActive: v.isActive,
             },
@@ -403,6 +415,7 @@ adminProductsRouter.put(
               attributes: attrs,
               price: v.price,
               salePrice: v.salePrice ?? null,
+              costPrice: v.costPrice ?? null,
               stockQty: v.stockQty,
               isActive: v.isActive,
             },
@@ -555,6 +568,7 @@ adminProductsRouter.post(
           categoryId: src.categoryId,
           basePrice: src.basePrice,
           salePrice: src.salePrice,
+          costPrice: src.costPrice,
           stockQty: src.stockQty,
           lowStockThreshold: src.lowStockThreshold,
           freeDelivery: src.freeDelivery,
@@ -568,6 +582,8 @@ adminProductsRouter.post(
           importerDetails: src.importerDetails,
           weightGrams: src.weightGrams,
           taxInclusive: src.taxInclusive,
+          gstRate: src.gstRate,
+          hsnCode: src.hsnCode,
           isActive: false, // Draft copy by default
           specs: src.specs ?? [],
           faqs: src.faqs ?? [],
@@ -599,6 +615,7 @@ adminProductsRouter.post(
             attributes: v.attributes as Prisma.InputJsonValue,
             price: v.price,
             salePrice: v.salePrice,
+            costPrice: v.costPrice,
             stockQty: v.stockQty,
             isActive: true,
           },
@@ -642,5 +659,193 @@ adminProductsRouter.delete(
     await prisma.product.delete({ where: { id } });
     await logAudit(prisma, req, 'PRODUCT_DELETED', 'Product', id, { name: prod.name });
     res.json({ archived: false, deleted: true });
+  })
+);
+
+// Dedicated Stock & Cost Price Inventory Management
+adminProductsRouter.get(
+  '/stock',
+  asyncHandler(async (req, res) => {
+    const q = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    const categoryId = typeof req.query.category === 'string' ? req.query.category : '';
+    const stockFilter = typeof req.query.filter === 'string' ? req.query.filter : 'all';
+
+    const products = await prisma.product.findMany({
+      where: {
+        archivedAt: null,
+        ...(categoryId && categoryId !== 'all' ? { categoryId } : {}),
+        ...(q
+          ? {
+              OR: [
+                { name: { contains: q, mode: 'insensitive' } },
+                { sku: { contains: q, mode: 'insensitive' } },
+                { brand: { contains: q, mode: 'insensitive' } },
+                { variants: { some: { sku: { contains: q, mode: 'insensitive' } } } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: [{ updatedAt: 'desc' }],
+      select: {
+        id: true,
+        sku: true,
+        name: true,
+        brand: true,
+        isActive: true,
+        basePrice: true,
+        salePrice: true,
+        costPrice: true,
+        stockQty: true,
+        lowStockThreshold: true,
+        updatedAt: true,
+        category: { select: { id: true, name: true, slug: true } },
+        images: { orderBy: { sortOrder: 'asc' }, take: 1, select: { url: true } },
+        variants: {
+          where: { isActive: true },
+          orderBy: { id: 'asc' },
+          select: {
+            id: true,
+            sku: true,
+            title: true,
+            price: true,
+            salePrice: true,
+            costPrice: true,
+            stockQty: true,
+          },
+        },
+      },
+    });
+
+    const mapped = products.map((p) => {
+      const hasVariants = p.variants.length > 0;
+      const totalStock = hasVariants
+        ? p.variants.reduce((sum, v) => sum + Math.max(0, v.stockQty), 0)
+        : p.stockQty;
+      const retailPrice = toNumber(p.salePrice ?? p.basePrice);
+      const costPrice = p.costPrice !== null ? toNumber(p.costPrice) : null;
+
+      const stockStatus =
+        totalStock <= 0
+          ? 'out'
+          : totalStock <= p.lowStockThreshold
+          ? 'low'
+          : 'in';
+
+      const retailValue = hasVariants
+        ? p.variants.reduce(
+            (sum, v) => sum + Math.max(0, v.stockQty) * toNumber(v.salePrice ?? v.price),
+            0
+          )
+        : Math.max(0, p.stockQty) * retailPrice;
+
+      const costValue = hasVariants
+        ? p.variants.reduce((sum, v) => {
+            const c = v.costPrice !== null ? toNumber(v.costPrice) : costPrice ?? 0;
+            return sum + Math.max(0, v.stockQty) * c;
+          }, 0)
+        : Math.max(0, p.stockQty) * (costPrice ?? 0);
+
+      return {
+        id: p.id,
+        sku: p.sku,
+        name: p.name,
+        brand: p.brand,
+        isActive: p.isActive,
+        category: p.category,
+        imageUrl: p.images[0]?.url ?? null,
+        basePrice: toNumber(p.basePrice),
+        salePrice: p.salePrice !== null ? toNumber(p.salePrice) : null,
+        costPrice,
+        stockQty: p.stockQty,
+        effectiveStock: totalStock,
+        lowStockThreshold: p.lowStockThreshold,
+        stockStatus,
+        retailValue,
+        costValue,
+        updatedAt: p.updatedAt,
+        variants: p.variants.map((v) => ({
+          id: v.id,
+          sku: v.sku,
+          title: v.title,
+          price: toNumber(v.price),
+          salePrice: v.salePrice !== null ? toNumber(v.salePrice) : null,
+          costPrice: v.costPrice !== null ? toNumber(v.costPrice) : null,
+          stockQty: v.stockQty,
+        })),
+      };
+    });
+
+    const filtered = mapped.filter((item) => {
+      if (stockFilter === 'low') return item.stockStatus === 'low';
+      if (stockFilter === 'out') return item.stockStatus === 'out';
+      if (stockFilter === 'in') return item.stockStatus === 'in';
+      return true;
+    });
+
+    const summary = {
+      totalProducts: mapped.length,
+      totalUnits: mapped.reduce((s, i) => s + i.effectiveStock, 0),
+      lowStockCount: mapped.filter((i) => i.stockStatus === 'low').length,
+      outOfStockCount: mapped.filter((i) => i.stockStatus === 'out').length,
+      totalRetailValue: mapped.reduce((s, i) => s + i.retailValue, 0),
+      totalCostValue: mapped.reduce((s, i) => s + i.costValue, 0),
+      missingCostCount: mapped.filter((i) => i.costPrice === null && i.variants.every((v) => v.costPrice === null)).length,
+    };
+
+    res.json({ items: filtered, summary });
+  })
+);
+
+const stockUpdateSchema = z.object({
+  stockQty: z.number().int().min(0).optional(),
+  lowStockThreshold: z.number().int().min(0).optional(),
+  costPrice: z.number().nonnegative().nullable().optional(),
+  variants: z
+    .array(
+      z.object({
+        id: z.string().min(1),
+        stockQty: z.number().int().min(0).optional(),
+        costPrice: z.number().nonnegative().nullable().optional(),
+      })
+    )
+    .optional(),
+});
+
+adminProductsRouter.patch(
+  '/stock/:id',
+  asyncHandler(async (req, res) => {
+    const id = paramStr(req.params.id);
+    const body = stockUpdateSchema.parse(req.body);
+
+    const existing = await prisma.product.findUnique({ where: { id } });
+    if (!existing) {
+      throw new HttpError(404, 'NOT_FOUND', 'Product not found.');
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.product.update({
+        where: { id },
+        data: {
+          ...(body.stockQty !== undefined ? { stockQty: body.stockQty } : {}),
+          ...(body.lowStockThreshold !== undefined ? { lowStockThreshold: body.lowStockThreshold } : {}),
+          ...(body.costPrice !== undefined ? { costPrice: body.costPrice } : {}),
+        },
+      });
+
+      if (body.variants && body.variants.length > 0) {
+        for (const v of body.variants) {
+          await tx.productVariant.updateMany({
+            where: { id: v.id, productId: id },
+            data: {
+              ...(v.stockQty !== undefined ? { stockQty: v.stockQty } : {}),
+              ...(v.costPrice !== undefined ? { costPrice: v.costPrice } : {}),
+            },
+          });
+        }
+      }
+    });
+
+    await logAudit(prisma, req, 'STOCK_UPDATED', 'Product', id, body);
+    res.json({ ok: true });
   })
 );

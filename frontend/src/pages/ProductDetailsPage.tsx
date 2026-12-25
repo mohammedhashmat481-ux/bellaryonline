@@ -223,7 +223,14 @@ export const ProductDetailsPage: React.FC<{ productSlug: string }> = ({ productS
           <div className="space-y-1.5">
             <PriceDisplay price={activePrice} prior30DayLowestPrice={activePrior} size="pdp" />
             <p className="text-xs text-[#5B6372]">
-              {product.taxInclusive ? 'Inclusive of all taxes.' : 'Plus applicable taxes.'} Prior crossed-out price reflects the lowest price in the last 30 days.
+              {product.gstRate && product.gstRate > 0
+                ? product.taxInclusive
+                  ? `Inclusive of all taxes (incl. ${product.gstRate}% GST).`
+                  : `+ ${product.gstRate}% GST extra at checkout.`
+                : product.taxInclusive
+                ? 'Inclusive of all taxes (0% GST).'
+                : 'Plus applicable taxes.'}{' '}
+              Prior crossed-out price reflects the lowest price in the last 30 days.
             </p>
           </div>
 

@@ -3,6 +3,7 @@ import { ArrowRight, Bookmark, Minus, Plus, ShoppingBag, Tag, Trash2 } from 'luc
 import { useStore } from '../context/StoreContext';
 import { useCatalog } from '../context/CatalogContext';
 import { computeDeliveryFee } from '../lib/delivery';
+import { computeCartGstSummary } from '../utils/gst';
 import { Button, formatInr, SafeImage } from '../components/ui/DesignPrimitives';
 
 export const CartPage: React.FC = () => {
@@ -27,7 +28,8 @@ export const CartPage: React.FC = () => {
   const [couponFeedback, setCouponFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
 
   const { deliveryFee } = computeDeliveryFee(cart, pinCheck, settings);
-  const grandTotal = Math.max(0, cartSubtotal - couponDiscount + deliveryFee);
+  const gstSummary = computeCartGstSummary(cart, couponDiscount, undefined, pinCheck?.pinCode);
+  const grandTotal = Math.max(0, cartSubtotal - couponDiscount + gstSummary.addedGst + deliveryFee);
 
   const handleApplyCoupon = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -195,6 +197,14 @@ export const CartPage: React.FC = () => {
                   <span className="font-semibold tabular-nums">-{formatInr(couponDiscount)}</span>
                 </div>
               )}
+              {gstSummary.addedGst > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-[#5B6372]">GST (Added)</span>
+                  <span className="font-semibold text-[#14213D] tabular-nums">
+                    +{formatInr(gstSummary.addedGst)}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-[#5B6372]">Delivery ({pinCheck?.pinCode ?? '583101'})</span>
                 <span className="font-semibold text-[#14213D] tabular-nums">
@@ -207,6 +217,13 @@ export const CartPage: React.FC = () => {
                   {formatInr(grandTotal)}
                 </span>
               </div>
+              {gstSummary.totalGst > 0 && (
+                <div className="text-[11px] text-[#5B6372] text-right">
+                  {gstSummary.intraState
+                    ? `Includes ${formatInr(gstSummary.totalGst)} GST (CGST ${formatInr(gstSummary.cgst)} + SGST ${formatInr(gstSummary.sgst)})`
+                    : `Includes ${formatInr(gstSummary.totalGst)} IGST`}
+                </div>
+              )}
             </div>
 
             <Button variant="buy" fullWidth onClick={() => navigate({ name: 'checkout' })}>

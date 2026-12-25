@@ -5,6 +5,8 @@ import { AdminLayout, AdminToastProvider, AdminUser } from './components/AdminUI
 import { AdminLoginPage } from './pages/AdminLoginPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
 import { AdminProductsPage } from './pages/AdminProductsPage';
+import { AdminStockPage } from './pages/AdminStockPage';
+import { AdminReportsPage } from './pages/AdminReportsPage';
 import { AdminProductEditorPage } from './pages/AdminProductEditorPage';
 import { AdminCategoriesPage } from './pages/AdminCategoriesPage';
 import { AdminOrderDetailPage, AdminOrdersPage } from './pages/AdminOrdersPage';
@@ -94,6 +96,8 @@ export const AdminApp: React.FC = () => {
       <AdminLayout route={route} user={user} onLogout={handleLogout}>
         {route.page === 'dashboard' && <AdminDashboardPage />}
         {route.page === 'products' && <AdminProductsPage initialLowStock={route.lowStock} />}
+        {route.page === 'stock' && <AdminStockPage />}
+        {route.page === 'reports' && <AdminReportsPage />}
         {route.page === 'product-new' && <AdminProductEditorPage />}
         {route.page === 'product-edit' && <AdminProductEditorPage productId={route.id} />}
         {route.page === 'categories' && <AdminCategoriesPage />}

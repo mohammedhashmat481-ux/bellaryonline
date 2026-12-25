@@ -118,6 +118,8 @@ export function mapProductDto(
     isFeatured: product.isFeatured,
     isSponsored: product.isSponsored,
     taxInclusive: product.taxInclusive,
+    gstRate: toNumber(product.gstRate),
+    hsnCode: product.hsnCode || undefined,
     returnWindowDays: product.returnWindowDays,
     returnShippingNote:
       product.returnShippingNote ||

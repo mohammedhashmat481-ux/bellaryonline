@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { apiPost, ApiError } from '../lib/api';
 import { computeDeliveryFee } from '../lib/delivery';
+import { computeCartGstSummary } from '../utils/gst';
 import { useStore } from '../context/StoreContext';
 import { useCatalog } from '../context/CatalogContext';
 import { CustomerOrder, DeliveryZoneQuote } from '../types/store';
@@ -59,7 +60,8 @@ export const CheckoutPage: React.FC = () => {
   const fallbackDelivery = computeDeliveryFee(cart, pinCheck, settings);
   const deliveryFee = quote ? quote.deliveryFee : fallbackDelivery.deliveryFee;
   const codAvailable = quote ? quote.codAvailable : fallbackDelivery.codAvailable;
-  const grandTotal = Math.max(0, cartSubtotal - couponDiscount + deliveryFee);
+  const gstSummary = computeCartGstSummary(cart, couponDiscount, stateName, pinCode);
+  const grandTotal = Math.max(0, cartSubtotal - couponDiscount + gstSummary.addedGst + deliveryFee);
 
   useEffect(() => {
     if (!codAvailable && paymentMethod === 'COD') {
@@ -517,6 +519,12 @@ export const CheckoutPage: React.FC = () => {
                   <span className="tabular-nums">-{formatInr(couponDiscount)}</span>
                 </div>
               )}
+              {gstSummary.addedGst > 0 && (
+                <div className="flex justify-between">
+                  <span className="text-[#5B6372]">GST (Added)</span>
+                  <span className="tabular-nums">+{formatInr(gstSummary.addedGst)}</span>
+                </div>
+              )}
               <div className="flex justify-between">
                 <span className="text-[#5B6372]">Delivery ({pinCode})</span>
                 <span className="tabular-nums">{deliveryFee === 0 ? 'FREE' : formatInr(deliveryFee)}</span>
@@ -525,6 +533,13 @@ export const CheckoutPage: React.FC = () => {
                 <span>Final Payable</span>
                 <span className="tabular-nums">{formatInr(grandTotal)}</span>
               </div>
+              {gstSummary.totalGst > 0 && (
+                <div className="text-[11px] text-[#5B6372] text-right">
+                  {gstSummary.intraState
+                    ? `Total GST: ${formatInr(gstSummary.totalGst)} (CGST ${formatInr(gstSummary.cgst)} + SGST ${formatInr(gstSummary.sgst)})`
+                    : `Total IGST: ${formatInr(gstSummary.totalGst)}`}
+                </div>
+              )}
             </div>
           </aside>
         </div>

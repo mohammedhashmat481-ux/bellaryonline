@@ -15,6 +15,8 @@ import {
 } from '../components/AdminUI';
 import { ImageUploader, UploadedImageItem } from '../components/ImageUploader';
 import { AdminProductPreview } from '../components/AdminProductPreview';
+import { formatInr } from '../../components/ui/DesignPrimitives';
+import { computePriceGstBreakdown, GST_SLABS } from '../../utils/gst';
 
 interface VariantFormRow {
   id?: string;
@@ -60,8 +62,11 @@ export const AdminProductEditorPage: React.FC<{ productId?: string }> = ({ produ
   // Pricing
   const [basePrice, setBasePrice] = useState('');
   const [salePrice, setSalePrice] = useState('');
+  const [costPrice, setCostPrice] = useState('');
   const [saleEndsAt, setSaleEndsAt] = useState('');
   const [taxInclusive, setTaxInclusive] = useState(true);
+  const [gstRate, setGstRate] = useState<number>(5);
+  const [hsnCode, setHsnCode] = useState('');
 
   // Inventory & Variants
   const [stockQty, setStockQty] = useState('10');
@@ -135,8 +140,11 @@ export const AdminProductEditorPage: React.FC<{ productId?: string }> = ({ produ
           tags: string[];
           basePrice: number;
           salePrice: number | null;
+          costPrice?: number | null;
           saleEndsAt: string | null;
           taxInclusive: boolean;
+          gstRate?: number | null;
+          hsnCode?: string | null;
           stockQty: number;
           lowStockThreshold: number;
           freeDelivery: boolean;
@@ -185,8 +193,11 @@ export const AdminProductEditorPage: React.FC<{ productId?: string }> = ({ produ
         setImages((p.images || []).map((i) => ({ url: i.url, alt: i.alt })));
         setBasePrice(String(p.basePrice));
         setSalePrice(p.salePrice ? String(p.salePrice) : '');
+        setCostPrice(p.costPrice !== undefined && p.costPrice !== null ? String(p.costPrice) : '');
         setSaleEndsAt(p.saleEndsAt ? p.saleEndsAt.slice(0, 16) : '');
         setTaxInclusive(p.taxInclusive);
+        setGstRate(p.gstRate !== undefined && p.gstRate !== null ? Number(p.gstRate) : 0);
+        setHsnCode(p.hsnCode ?? '');
         setStockQty(String(p.stockQty));
         setLowStockThreshold(String(p.lowStockThreshold));
         setFreeDelivery(p.freeDelivery);
@@ -236,6 +247,7 @@ export const AdminProductEditorPage: React.FC<{ productId?: string }> = ({ produ
 
   const mrpNum = Number(basePrice) || 0;
   const saleNum = salePrice ? Number(salePrice) : null;
+  const costNum = costPrice.trim() !== '' ? Number(costPrice) : null;
   const discountPct =
     saleNum && mrpNum > saleNum ? Math.round(((mrpNum - saleNum) / mrpNum) * 100) : 0;
 
@@ -262,6 +274,7 @@ export const AdminProductEditorPage: React.FC<{ productId?: string }> = ({ produ
           .filter(Boolean),
         basePrice: mrpNum,
         salePrice: saleNum && saleNum > 0 ? saleNum : null,
+        costPrice: costNum !== null && !Number.isNaN(costNum) && costNum >= 0 ? costNum : null,
         saleEndsAt: saleEndsAt ? new Date(saleEndsAt).toISOString() : null,
         stockQty: Number(stockQty) || 0,
         lowStockThreshold: Number(lowStockThreshold) || 5,
@@ -276,6 +289,8 @@ export const AdminProductEditorPage: React.FC<{ productId?: string }> = ({ produ
         importerDetails: importerDetails.trim() || null,
         weightGrams: weightGrams ? Number(weightGrams) : null,
         taxInclusive,
+        gstRate: Number(gstRate) || 0,
+        hsnCode: hsnCode.trim() || null,
         isActive: publish,
         isFeatured,
         isTrending,
@@ -446,10 +461,10 @@ export const AdminProductEditorPage: React.FC<{ productId?: string }> = ({ produ
             />
           </section>
 
-          {/* 3. Pricing */}
-          <section id="sec-pricing" className="bg-white rounded-[12px] border border-[#E5E1D8] p-5 sm:p-6 space-y-4">
-            <h2 className="font-heading font-bold text-lg text-[#14213D]">3. Pricing &amp; Deals</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* 3. Pricing & GST */}
+          <section id="sec-pricing" className="bg-white rounded-[12px] border border-[#E5E1D8] p-5 sm:p-6 space-y-5">
+            <h2 className="font-heading font-bold text-lg text-[#14213D]">3. Pricing, GST &amp; Deals</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <Field label="MRP / Base Price" required>
                 <MoneyInput
                   value={basePrice}
@@ -467,7 +482,202 @@ export const AdminProductEditorPage: React.FC<{ productId?: string }> = ({ produ
                   placeholder="2999"
                 />
               </Field>
+              <Field
+                label="Cost / Purchase Price"
+                helper="Used for Profit & Loss reports (hidden from customers)"
+              >
+                <MoneyInput
+                  value={costPrice}
+                  onChange={(e) => mark(setCostPrice)(e.target.value)}
+                  placeholder="2200"
+                />
+              </Field>
             </div>
+
+            {/* Indian GST Configuration (WooCommerce-style Inclusive / Exclusive) */}
+            <div className="rounded-[12px] border border-[#DCE7F2] bg-[#F8FBFE] p-4 sm:p-5 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="font-heading font-bold text-sm text-[#0C4A6E]">
+                    GST Tax Settings (India)
+                  </h3>
+                  <p className="text-xs text-[#5B6372]">
+                    Choose the GST slab and whether your entered price already includes GST or adds GST extra at checkout.
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-[#E0F2FE] text-[#0284C7] text-[11px] font-bold">
+                  {gstRate === 0
+                    ? 'GST Exempt (0%)'
+                    : `${gstRate}% GST • ${taxInclusive ? 'Inclusive' : '+ Extra at Checkout'}`}
+                </span>
+              </div>
+
+              {/* Quick GST Slab Selector */}
+              <div className="space-y-2">
+                <label className="block text-xs font-bold text-[#14213D]">GST Rate Slab</label>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  {GST_SLABS.map((slab) => {
+                    const active = gstRate === slab.rate;
+                    return (
+                      <button
+                        key={slab.rate}
+                        type="button"
+                        onClick={() => mark(setGstRate)(slab.rate)}
+                        className={`p-2.5 rounded-[10px] border text-left transition-all cursor-pointer ${
+                          active
+                            ? 'bg-[#0284C7] text-white border-[#0284C7] shadow-xs'
+                            : 'bg-white text-[#14213D] border-[#E5E1D8] hover:border-[#0284C7]'
+                        }`}
+                      >
+                        <div className="font-heading font-extrabold text-xs">{slab.label}</div>
+                        <div
+                          className={`text-[10px] mt-0.5 leading-tight ${
+                            active ? 'text-white/85' : 'text-[#5B6372]'
+                          }`}
+                        >
+                          {slab.hint}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Price Mode: Inclusive vs Exclusive of GST + HSN Code */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+                <div className="lg:col-span-8 space-y-2">
+                  <label className="block text-xs font-bold text-[#14213D]">
+                    How should GST be applied to your Selling Price?
+                  </label>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => mark(setTaxInclusive)(true)}
+                      className={`p-3 rounded-[10px] border text-left transition-all cursor-pointer ${
+                        taxInclusive
+                          ? 'bg-[#E0F2FE]/80 border-[#0284C7] ring-2 ring-[#0284C7]/15'
+                          : 'bg-white border-[#E5E1D8] hover:border-[#0284C7]/60'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-xs text-[#0C4A6E]">
+                          Including GST (Recommended)
+                        </span>
+                        <span
+                          className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                            taxInclusive ? 'border-[#0284C7]' : 'border-[#CBD5E1]'
+                          }`}
+                        >
+                          {taxInclusive && <span className="w-2 h-2 rounded-full bg-[#0284C7]" />}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#5B6372] mt-1">
+                        Selling price already includes GST (Indian MRP style). Customer pays exact price.
+                      </p>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => mark(setTaxInclusive)(false)}
+                      className={`p-3 rounded-[10px] border text-left transition-all cursor-pointer ${
+                        !taxInclusive
+                          ? 'bg-[#E0F2FE]/80 border-[#0284C7] ring-2 ring-[#0284C7]/15'
+                          : 'bg-white border-[#E5E1D8] hover:border-[#0284C7]/60'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-bold text-xs text-[#0C4A6E]">
+                          Excluding GST (+ GST Extra)
+                        </span>
+                        <span
+                          className={`w-4 h-4 rounded-full border-2 flex items-center justify-center ${
+                            !taxInclusive ? 'border-[#0284C7]' : 'border-[#CBD5E1]'
+                          }`}
+                        >
+                          {!taxInclusive && <span className="w-2 h-2 rounded-full bg-[#0284C7]" />}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#5B6372] mt-1">
+                        Selling price is before tax. GST ({gstRate}%) is added on top at checkout.
+                      </p>
+                    </button>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-4">
+                  <Field
+                    label="HSN / SAC Code"
+                    helper="Optional (e.g. 2106 sweets, 0709 veg, 6205 clothes)"
+                  >
+                    <TextInput
+                      value={hsnCode}
+                      onChange={(e) => mark(setHsnCode)(e.target.value)}
+                      placeholder="e.g. 2106"
+                      maxLength={20}
+                    />
+                  </Field>
+                </div>
+              </div>
+
+              {/* Live GST & Profit Breakdown Preview */}
+              {(() => {
+                const effectiveSell = saleNum && saleNum > 0 ? saleNum : mrpNum;
+                if (effectiveSell <= 0) return null;
+                const breakdown = computePriceGstBreakdown(effectiveSell, gstRate, taxInclusive, costNum);
+                return (
+                  <div className="rounded-[10px] bg-white border border-[#DCE7F2] p-3.5 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                    <div>
+                      <div className="text-[10.5px] font-semibold text-[#5B6372]">Taxable Base Value</div>
+                      <div className="font-heading font-bold text-sm text-[#14213D] tabular-nums mt-0.5">
+                        {formatInr(breakdown.taxableBase)}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10.5px] font-semibold text-[#5B6372]">
+                        GST ({gstRate}%)
+                      </div>
+                      <div className="font-heading font-bold text-sm text-[#0284C7] tabular-nums mt-0.5">
+                        {formatInr(breakdown.gstAmount)}
+                      </div>
+                      {gstRate > 0 && (
+                        <div className="text-[10px] text-[#64748B] tabular-nums">
+                          CGST {gstRate / 2}% ({formatInr(breakdown.cgst)}) + SGST {gstRate / 2}% (
+                          {formatInr(breakdown.sgst)})
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <div className="text-[10.5px] font-semibold text-[#5B6372]">Customer Pays</div>
+                      <div className="font-heading font-extrabold text-sm text-[#0C4A6E] tabular-nums mt-0.5">
+                        {formatInr(breakdown.customerPays)}
+                      </div>
+                      <div className="text-[10px] text-[#64748B]">
+                        {taxInclusive ? 'Inclusive of GST' : '+ GST added at checkout'}
+                      </div>
+                    </div>
+                    <div>
+                      <div className="text-[10.5px] font-semibold text-[#5B6372]">Est. Net Profit / Unit</div>
+                      {breakdown.netProfit !== null ? (
+                        <>
+                          <div
+                            className={`font-heading font-extrabold text-sm tabular-nums mt-0.5 ${
+                              breakdown.netProfit >= 0 ? 'text-[#137A46]' : 'text-[#C62828]'
+                            }`}
+                          >
+                            {breakdown.netProfit >= 0 ? '+' : '-'}
+                            {formatInr(Math.abs(breakdown.netProfit))}
+                          </div>
+                          <div className="text-[10px] text-[#64748B]">Base value − Cost price</div>
+                        </>
+                      ) : (
+                        <div className="text-[11px] text-[#64748B] mt-0.5">Enter Cost Price</div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
               <Field
                 label="Deal End Date & Time"
@@ -479,18 +689,10 @@ export const AdminProductEditorPage: React.FC<{ productId?: string }> = ({ produ
                   onChange={(e) => mark(setSaleEndsAt)(e.target.value)}
                 />
               </Field>
-              <div className="pt-2">
-                <Toggle
-                  label="Price is Tax Inclusive"
-                  description="Shows 'Inclusive of all taxes' on PDP"
-                  checked={taxInclusive}
-                  onChange={(v) => mark(setTaxInclusive)(v)}
-                />
-              </div>
+              <p className="text-xs text-[#5B6372] bg-[#FAF8F5] p-3 rounded-lg border border-[#E5E1D8]">
+                Note: Strike-through price shown to customers is automatically computed as the lowest price in the last 30 days (Indian e-commerce rule).
+              </p>
             </div>
-            <p className="text-xs text-[#5B6372] bg-[#FAF8F5] p-3 rounded-lg border border-[#E5E1D8]">
-              Note: Strike-through price shown to customers is automatically computed as the lowest price in the last 30 days (Indian e-commerce rule).
-            </p>
           </section>
 
           {/* 4. Inventory & Variants */}

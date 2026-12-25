@@ -11,6 +11,7 @@ import { adminProductsRouter } from '../../modules/admin/products.routes';
 import { adminCategoriesRouter } from '../../modules/admin/categories.routes';
 import { adminOrdersRouter } from '../../modules/admin/orders.routes';
 import { adminOpsRouter } from '../../modules/admin/operations.routes';
+import { adminReportsRouter } from '../../modules/admin/reports.routes';
 
 export const v1Router = Router();
 
@@ -68,5 +69,6 @@ adminRouter.use(adminProductsRouter);
 adminRouter.use(adminCategoriesRouter);
 adminRouter.use(adminOrdersRouter);
 adminRouter.use(adminOpsRouter);
+adminRouter.use(adminReportsRouter);
 
 v1Router.use('/admin', adminRouter);

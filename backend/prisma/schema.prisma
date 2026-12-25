@@ -108,6 +108,7 @@ model Product {
   category          Category         @relation(fields: [categoryId], references: [id])
   basePrice         Decimal          @db.Decimal(10, 2)
   salePrice         Decimal?         @db.Decimal(10, 2)
+  costPrice         Decimal?         @db.Decimal(10, 2)
   saleStartsAt      DateTime?
   saleEndsAt        DateTime?
   stockQty          Int              @default(0)
@@ -118,6 +119,8 @@ model Product {
   returnable        Boolean          @default(true)
   returnShippingNote String?
   taxInclusive      Boolean          @default(true)
+  gstRate           Decimal          @default(0) @db.Decimal(5, 2)
+  hsnCode           String?
   countryOfOrigin   String?
   importerDetails   String?
   returnWindowDays  Int              @default(7)
@@ -173,6 +176,7 @@ model ProductVariant {
   attributes Json    // e.g. { "color": "Navy", "size": "M" }
   price      Decimal @db.Decimal(10, 2)
   salePrice  Decimal? @db.Decimal(10, 2)
+  costPrice  Decimal? @db.Decimal(10, 2)
   stockQty   Int     @default(0)
   isActive   Boolean @default(true)
 }
@@ -226,6 +230,10 @@ model Order {
   couponCode      String?
   subtotal        Decimal     @db.Decimal(10, 2)
   discountTotal   Decimal     @default(0) @db.Decimal(10, 2)
+  taxTotal        Decimal     @default(0) @db.Decimal(10, 2)
+  cgstTotal       Decimal     @default(0) @db.Decimal(10, 2)
+  sgstTotal       Decimal     @default(0) @db.Decimal(10, 2)
+  igstTotal       Decimal     @default(0) @db.Decimal(10, 2)
   deliveryFee     Decimal     @default(0) @db.Decimal(10, 2)
   grandTotal      Decimal     @db.Decimal(10, 2)
   shippingAddress Json
@@ -252,9 +260,15 @@ model OrderItem {
   product     Product @relation(fields: [productId], references: [id])
   variantId   String?
   title       String
-  unitPrice   Decimal @db.Decimal(10, 2)
-  quantity    Int
-  lineTotal   Decimal @db.Decimal(10, 2)
+  unitPrice     Decimal @db.Decimal(10, 2)
+  unitCost      Decimal? @db.Decimal(10, 2)
+  quantity      Int
+  lineTotal     Decimal @db.Decimal(10, 2)
+  gstRate       Decimal @default(0) @db.Decimal(5, 2)
+  taxInclusive  Boolean @default(true)
+  taxableAmount Decimal @default(0) @db.Decimal(10, 2)
+  gstAmount     Decimal @default(0) @db.Decimal(10, 2)
+  hsnCode       String?
 }
 
 model ReturnRequest {

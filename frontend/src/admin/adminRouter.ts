@@ -2,6 +2,7 @@ export type AdminRoute =
   | { page: 'login' }
   | { page: 'dashboard' }
   | { page: 'products'; lowStock?: boolean }
+  | { page: 'stock' }
   | { page: 'product-new' }
   | { page: 'product-edit'; id: string }
   | { page: 'categories' }
@@ -9,6 +10,7 @@ export type AdminRoute =
   | { page: 'order-detail'; id: string }
   | { page: 'bookings' }
   | { page: 'returns' }
+  | { page: 'reports' }
   | { page: 'offers' }
   | { page: 'home-ads' }
   | { page: 'delivery' }
@@ -23,6 +25,7 @@ export function parseAdminPath(pathname: string, search = ''): AdminRoute {
   if (clean === '/admin/products') {
     return { page: 'products', lowStock: params.get('lowStock') === '1' };
   }
+  if (clean === '/admin/stock') return { page: 'stock' };
   if (clean === '/admin/products/new') return { page: 'product-new' };
   if (clean.startsWith('/admin/products/')) {
     return { page: 'product-edit', id: decodeURIComponent(clean.slice('/admin/products/'.length)) };
@@ -34,6 +37,7 @@ export function parseAdminPath(pathname: string, search = ''): AdminRoute {
   }
   if (clean === '/admin/bookings') return { page: 'bookings' };
   if (clean === '/admin/returns') return { page: 'returns' };
+  if (clean === '/admin/reports') return { page: 'reports' };
   if (clean === '/admin/offers') return { page: 'offers' };
   if (clean === '/admin/home-ads') return { page: 'home-ads' };
   if (clean === '/admin/delivery') return { page: 'delivery' };
