@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { BrandMark, BrandWordmark } from '../../components/brand/BrandLogo';
 import {
   BarChart3,
@@ -35,16 +35,18 @@ const AdminToastCtx = createContext<{
 
 export const AdminToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [items, setItems] = useState<ToastItem[]>([]);
-  const toast = (message: string, tone: 'success' | 'error' = 'success') => {
+  const toast = useCallback((message: string, tone: 'success' | 'error' = 'success') => {
     const id = Date.now() + Math.random();
-    setItems((prev) => [...prev, { id, tone, message }]);
+    setItems((prev) => [...prev.slice(-3), { id, tone, message }]);
     window.setTimeout(() => {
       setItems((prev) => prev.filter((t) => t.id !== id));
     }, 3200);
-  };
+  }, []);
+
+  const ctxValue = useMemo(() => ({ toast }), [toast]);
 
   return (
-    <AdminToastCtx.Provider value={{ toast }}>
+    <AdminToastCtx.Provider value={ctxValue}>
       {children}
       <div className="fixed top-4 right-4 z-50 space-y-2 max-w-[calc(100vw-2rem)] sm:max-w-sm">
         {items.map((t) => (

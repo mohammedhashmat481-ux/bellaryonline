@@ -6,7 +6,7 @@ import {
   TrendingDown,
   TrendingUp,
 } from 'lucide-react';
-import { apiGet } from '../../lib/api';
+import { adminApi } from '../../lib/api';
 import { Button, formatInr } from '../../components/ui/DesignPrimitives';
 import { navigateAdmin } from '../adminRouter';
 import { PageHeader, useAdminToast } from '../components/AdminUI';
@@ -90,7 +90,9 @@ export const AdminReportsPage: React.FC = () => {
     setLoading(true);
     try {
       const qs = new URLSearchParams({ period, date: dateValue });
-      const res = await apiGet<ProfitLossResponse>(`/admin/reports/profit-loss?${qs.toString()}`);
+      const res = await adminApi.get<ProfitLossResponse>(
+        `/admin/reports/profit-loss?${qs.toString()}`
+      );
       setData(res);
     } catch (e) {
       toast((e as Error).message, 'error');

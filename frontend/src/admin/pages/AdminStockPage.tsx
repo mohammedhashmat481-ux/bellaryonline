@@ -8,7 +8,7 @@ import {
   Plus,
   Search,
 } from 'lucide-react';
-import { apiGet, apiPatch } from '../../lib/api';
+import { adminApi } from '../../lib/api';
 import { Button, formatInr } from '../../components/ui/DesignPrimitives';
 import { navigateAdmin } from '../adminRouter';
 import {
@@ -86,8 +86,8 @@ export const AdminStockPage: React.FC = () => {
       if (filter !== 'all') qs.set('filter', filter);
 
       const [stockRes, catRes] = await Promise.all([
-        apiGet<{ items: StockItem[]; summary: StockSummary }>(`/admin/stock?${qs.toString()}`),
-        apiGet<{ categories: { id: string; name: string }[] }>('/admin/categories'),
+        adminApi.get<{ items: StockItem[]; summary: StockSummary }>(`/admin/stock?${qs.toString()}`),
+        adminApi.get<{ categories: { id: string; name: string }[] }>('/admin/categories'),
       ]);
 
       setItems(stockRes.items);
@@ -177,7 +177,7 @@ export const AdminStockPage: React.FC = () => {
         }),
       };
 
-      await apiPatch(`/admin/stock/${item.id}`, payload);
+      await adminApi.patch(`/admin/stock/${item.id}`, payload);
       toast(`Stock updated for "${item.name}".`);
       load();
     } catch (e) {
